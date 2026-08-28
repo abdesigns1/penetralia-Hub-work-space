@@ -120,21 +120,26 @@ export async function saveSpace(input: SaveSpaceInput): Promise<SpaceActionState
   const { error: mediaError } = await supabase.from("space_media").insert(media);
   if (mediaError) return { ok: false, message: mediaError.message };
 
+  const pricingOptions = value.pricingOptions.map((option) => ({
+    space_id: space.id,
+    period: option.id,
+    amount: option.amount,
+    duration_minutes: option.durationMinutes,
+  }));
+  const { error: pricingError } = await supabase
+    .from("space_pricing_options")
+    .upsert(pricingOptions, {
+      onConflict: "space_id,period",
+    });
+  if (pricingError) return { ok: false, message: pricingError.message };
+
+  const retainedPeriods = pricingOptions.map((option) => option.period).join(",");
   const { error: pricingDeleteError } = await supabase
     .from("space_pricing_options")
     .delete()
-    .eq("space_id", space.id);
+    .eq("space_id", space.id)
+    .not("period", "in", `(${retainedPeriods})`);
   if (pricingDeleteError) return { ok: false, message: pricingDeleteError.message };
-
-  const { error: pricingError } = await supabase.from("space_pricing_options").insert(
-    value.pricingOptions.map((option) => ({
-      space_id: space.id,
-      period: option.id,
-      amount: option.amount,
-      duration_minutes: option.durationMinutes,
-    })),
-  );
-  if (pricingError) return { ok: false, message: pricingError.message };
 
   revalidateSpaceRoutes(space.slug);
   return { ok: true, message: "Space saved successfully.", slug: space.slug };

@@ -20,6 +20,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import type { AmenityKey, SpaceDetails } from "@/types/space";
 import { SpaceGallery } from "@/components/spaces/space-gallery";
+import { SpaceVideoGallery } from "@/components/spaces/space-video-gallery";
 
 const amenityCatalog: Record<AmenityKey, { icon: typeof Wifi; label: string }> = {
   wifi: { icon: Wifi, label: "High-Speed Wi-Fi" },
@@ -39,37 +40,28 @@ export function SpaceDetailsPage({ space }: { space: SpaceDetails }) {
     <main className="bg-brand-cream">
       <SiteHeader appearance="light" />
       <div className="mx-auto w-full max-w-[1440px] px-5 pt-8 sm:px-8 sm:pt-12 lg:px-5">
+        <header className="mb-8 max-w-5xl sm:mb-10 lg:mb-12">
+          <div className="bg-brand-brown/[.045] text-brand-brown/75 inline-flex rounded-full px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] uppercase">
+            {space.category}
+          </div>
+          <h1 className="mt-5 text-4xl font-semibold tracking-[-0.045em] sm:text-5xl lg:text-6xl">
+            {space.name}
+          </h1>
+          <p className="text-brand-brown/60 mt-5 max-w-4xl text-base leading-7 sm:text-lg sm:leading-8">
+            {space.summary}
+          </p>
+        </header>
+
         <SpaceGallery images={space.images} spaceName={space.name} />
         {space.videos.length ? (
-          <section className="mt-8 grid gap-5 lg:grid-cols-2" aria-label={`${space.name} videos`}>
-            {space.videos.map((video) => (
-              <video
-                key={video.src}
-                src={video.src}
-                aria-label={video.alt}
-                controls
-                preload="metadata"
-                className="aspect-video w-full rounded-2xl bg-black object-cover"
-              />
-            ))}
-          </section>
+          <SpaceVideoGallery videos={space.videos} spaceName={space.name} />
         ) : null}
       </div>
 
       <div className="section-shell pb-24 lg:pb-32">
         <div className="mt-16 grid items-start gap-12 lg:mt-24 lg:grid-cols-[minmax(0,1fr)_380px] xl:gap-20">
           <div>
-            <div className="bg-brand-brown/[.045] text-brand-brown/75 inline-flex rounded-full px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] uppercase">
-              {space.category}
-            </div>
-            <h1 className="mt-5 text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">
-              {space.name}
-            </h1>
-            <p className="text-brand-brown/60 mt-5 max-w-3xl text-base leading-7">
-              {space.summary}
-            </p>
-
-            <div className="border-brand-brown/10 mt-8 grid gap-4 border-y py-6 text-sm sm:grid-cols-2 xl:grid-cols-4">
+            <div className="border-brand-brown/10 grid gap-4 border-y py-6 text-sm sm:grid-cols-2 xl:grid-cols-4">
               <Fact icon={Users} label={`Up to ${space.capacity} Guests`} />
               <Fact icon={Building2} label={space.accessType} />
               <Fact icon={Clock3} label={`${space.minimumHours} Hour Min`} />
