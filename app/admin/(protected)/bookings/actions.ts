@@ -22,10 +22,14 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
       return { ok: false, message: "Only pending cash bookings can be confirmed manually." };
     const payment = booking.payments?.[0];
     if (!payment) return { ok: false, message: "Cash payment record was not found." };
+    if (payment.status !== "pending") {
+      return { ok: false, message: "This cash payment is no longer pending." };
+    }
     const { error: paymentError } = await supabase
       .from("payments")
       .update({ status: "success", paid_at: new Date().toISOString(), payment_method: "cash" })
-      .eq("id", payment.id);
+      .eq("id", payment.id)
+      .eq("status", "pending");
     if (paymentError) return { ok: false, message: paymentError.message };
   }
   const changes =
@@ -39,6 +43,52 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
   if (error) return { ok: false, message: error.message };
   revalidatePath("/admin");
   revalidatePath("/admin/bookings");
+  revalidatePath("/admin/payments");
   revalidatePath(`/admin/bookings/${encodeURIComponent(parsed.data)}`);
-  return { ok: true, message: `Booking ${status}.` };
+  return {
+    ok: true,
+    message:
+      status === "confirmed"
+        ? "Cash payment recorded and booking confirmed."
+        : "Booking cancelled.",
+  };
+}
+
+export async function markCashPaymentPaid(reference: string) {
+  return updateBookingStatus(reference, "confirmed");
+}
+
+export async function checkoutBooking(reference: string) {
+  await requireAdmin();
+
+  const parsed = z.string().min(8).max(80).safeParse(reference);
+  if (!parsed.success) return { ok: false, message: "Invalid booking reference." };
+
+  const supabase = await createClient();
+  const { data: booking, error } = await supabase
+    .from("bookings")
+    .update({
+      status: "completed",
+      checked_out_at: new Date().toISOString(),
+      hold_expires_at: null,
+    })
+    .eq("booking_reference", parsed.data)
+    .eq("status", "confirmed")
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { ok: false, message: error.message };
+  if (!booking) {
+    return { ok: false, message: "Only a confirmed booking can be checked out." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/bookings");
+  revalidatePath("/admin/payments");
+  revalidatePath(`/admin/bookings/${encodeURIComponent(parsed.data)}`);
+
+  return {
+    ok: true,
+    message: "Guest checked out. The booking date is now available again.",
+  };
 }

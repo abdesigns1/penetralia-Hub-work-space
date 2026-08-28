@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bell, CircleHelp, Menu, Plus } from "lucide-react";
+import { Bell, CircleHelp, LogOut, Menu, Plus } from "lucide-react";
 
 import { logout } from "@/app/admin/login/actions";
 import { AdminNavigation } from "@/components/admin/admin-navigation";
@@ -78,6 +78,15 @@ function MobileNavigation({ admin }: { admin: AdminProfile }) {
         </nav>
         <div className="mt-5 border-t border-white/10 pt-4">
           <AdminIdentity admin={admin} />
+          <form action={logout}>
+            <button
+              type="submit"
+              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-md border border-white/10 text-sm font-semibold text-white/70 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              Sign out
+            </button>
+          </form>
         </div>
       </div>
     </details>

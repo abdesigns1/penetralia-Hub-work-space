@@ -31,6 +31,7 @@ export function AdminDashboard({
   const todaySchedule = bookings.filter(
     (item) => item.schedule.date === today && scheduledStatuses.includes(item.status),
   );
+  const bookingsCreatedToday = bookings.filter((item) => item.createdDate === today);
   const nextBooking = [...bookings]
     .filter((item) => item.schedule.date > today && scheduledStatuses.includes(item.status))
     .sort((a, b) =>
@@ -40,7 +41,7 @@ export function AdminDashboard({
     )[0];
   const recentBookings = bookings.slice(0, 5);
   const metrics = [
-    { label: "Today’s Bookings", value: String(todaySchedule.length), icon: "calendar" },
+    { label: "Today’s Bookings", value: String(bookingsCreatedToday.length), icon: "calendar" },
     {
       label: "Upcoming Bookings",
       value: String(

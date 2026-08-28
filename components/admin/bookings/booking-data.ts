@@ -18,6 +18,7 @@ export interface AdminBooking {
   purpose?: string;
   notes?: string;
   createdAt: string;
+  createdDate: string;
 }
 
 export function formatBookingDate(value: string) {

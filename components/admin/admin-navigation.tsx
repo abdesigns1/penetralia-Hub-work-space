@@ -25,6 +25,9 @@ export function AdminNavigation({ mobile = false }: { mobile?: boolean }) {
       <Link
         key={label}
         href={href}
+        onClick={(event) => {
+          if (mobile) event.currentTarget.closest("details")?.removeAttribute("open");
+        }}
         className={cn(
           "flex items-center gap-3 rounded-md font-semibold transition",
           mobile ? "px-3 py-3 text-sm" : "h-11 px-4 text-xs tracking-[0.08em]",

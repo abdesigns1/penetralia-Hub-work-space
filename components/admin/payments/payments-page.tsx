@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 
 import { formatNaira, type AdminBooking, type PaymentStatus } from "../bookings/booking-data";
 import { PaymentStatusBadge } from "../bookings/booking-status";
+import { MarkCashPaidButton } from "./mark-cash-paid-button";
 
 export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
   const [query, setQuery] = useState("");
@@ -89,7 +90,7 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
     <main className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8">
       <AdminPageHeader
         title="Payments"
-        description="Track Paystack transactions, payment statuses, refunds, and monthly revenue."
+        description="Track Paystack and cash transactions, payment statuses, refunds, and revenue."
         actions={
           <Button variant="outline" className="bg-white" onClick={exportPayments}>
             <Download /> Export Payments
@@ -159,7 +160,9 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
                 <tr key={booking.id} className="hover:bg-brand-yellow/[0.03]">
                   <td className="px-6 py-5">
                     <p className="font-medium">{booking.payment.reference ?? "Not generated"}</p>
-                    <p className="text-brand-brown/45 mt-1 text-xs">Paystack</p>
+                    <p className="text-brand-brown/45 mt-1 text-xs">
+                      {booking.payment.bookingMethod === "cash" ? "Cash" : "Paystack"}
+                    </p>
                   </td>
                   <td className="px-6 py-5">
                     <p>{booking.customer.fullName}</p>
@@ -174,9 +177,20 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
                     <PaymentStatusBadge status={booking.payment.status} />
                   </td>
                   <td className="px-6 py-5">
-                    <Button asChild variant="outline" size="sm" className="bg-white text-xs">
-                      <Link href={`/admin/bookings/${booking.id}`}>View booking</Link>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {booking.payment.bookingMethod === "cash" &&
+                      booking.payment.status === "pending" &&
+                      booking.status === "pending_confirmation" ? (
+                        <MarkCashPaidButton
+                          bookingReference={booking.id}
+                          customerName={booking.customer.fullName}
+                          amountLabel={formatNaira(booking.amount)}
+                        />
+                      ) : null}
+                      <Button asChild variant="outline" size="sm" className="bg-white text-xs">
+                        <Link href={`/admin/bookings/${booking.id}`}>View booking</Link>
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -185,7 +199,7 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
                   <td colSpan={7} className="px-6 py-14 text-center">
                     <p className="font-semibold">No payment records yet</p>
                     <p className="text-brand-brown/45 mt-2 text-xs">
-                      Verified Paystack transactions will appear here after a customer books.
+                      Paystack and cash transactions will appear here after a customer books.
                     </p>
                   </td>
                 </tr>

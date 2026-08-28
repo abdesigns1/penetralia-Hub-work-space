@@ -108,7 +108,12 @@ function mapBooking(row: BookingRow): AdminBooking {
     purpose: row.purpose ?? undefined,
     notes: row.notes ?? undefined,
     createdAt: formatDateTime(row.created_at),
+    createdDate: formatLagosDate(row.created_at),
   };
+}
+
+function formatLagosDate(value: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(value));
 }
 
 function mapPaymentStatus(status?: string): PaymentStatus {

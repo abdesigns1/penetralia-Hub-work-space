@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock3,
   CreditCard,
+  DoorOpen,
   Mail,
   MapPin,
   Phone,
@@ -19,8 +20,17 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { updateBookingStatus } from "@/app/admin/(protected)/bookings/actions";
+import { checkoutBooking, updateBookingStatus } from "@/app/admin/(protected)/bookings/actions";
 import type { BookingStatus } from "@/types/booking";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import { formatBookingDate, formatNaira, type AdminBooking } from "./booking-data";
 import { BookingStatusBadge, PaymentStatusBadge } from "./booking-status";
@@ -28,6 +38,7 @@ import { BookingStatusBadge, PaymentStatusBadge } from "./booking-status";
 export function BookingDetails({ booking }: { booking: AdminBooking }) {
   const [status, setStatus] = useState<BookingStatus>(booking.status);
   const [notice, setNotice] = useState<string | null>(null);
+  const [checkoutDialogOpen, setCheckoutDialogOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -54,8 +65,21 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
     });
   }
 
+  function confirmCheckout() {
+    startTransition(async () => {
+      const result = await checkoutBooking(booking.id);
+      setNotice(result.message);
+      if (result.ok) {
+        setStatus("completed");
+        setCheckoutDialogOpen(false);
+        router.refresh();
+      }
+    });
+  }
+
   const canApprove = status === "pending_confirmation" && booking.payment.bookingMethod === "cash";
   const canCancel = !["cancelled", "completed", "expired"].includes(status);
+  const canCheckout = status === "confirmed";
 
   return (
     <main className="mx-auto w-full max-w-[1180px] px-5 py-8 sm:px-8 lg:px-10">
@@ -78,6 +102,15 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+          {canCheckout ? (
+            <Button
+              className="bg-brand-yellow text-brand-black hover:bg-[#dfb20e]"
+              onClick={() => setCheckoutDialogOpen(true)}
+              disabled={pending}
+            >
+              <DoorOpen /> Check Out Guest
+            </Button>
+          ) : null}
           {canCancel ? (
             <Button
               variant="outline"
@@ -94,7 +127,7 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
               onClick={approveBooking}
               disabled={pending}
             >
-              <CheckCircle2 /> Confirm Cash Received
+              <CheckCircle2 /> Mark Cash as Paid
             </Button>
           ) : null}
         </div>
@@ -206,13 +239,22 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
               trigger the customer notification workflow.
             </p>
             <div className="mt-5 grid gap-3">
+              {canCheckout ? (
+                <Button
+                  className="bg-brand-yellow text-brand-black w-full hover:bg-[#dfb20e]"
+                  onClick={() => setCheckoutDialogOpen(true)}
+                  disabled={pending}
+                >
+                  <DoorOpen /> Check Out Guest
+                </Button>
+              ) : null}
               {canApprove ? (
                 <Button
                   className="bg-brand-yellow text-brand-black w-full hover:bg-[#dfb20e]"
                   onClick={approveBooking}
                   disabled={pending}
                 >
-                  <CheckCircle2 /> Confirm Cash Received
+                  <CheckCircle2 /> Mark Cash as Paid
                 </Button>
               ) : null}
               {canCancel ? (
@@ -225,7 +267,7 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                   <XCircle /> Cancel Booking
                 </Button>
               ) : null}
-              {!canApprove && !canCancel ? (
+              {!canApprove && !canCancel && !canCheckout ? (
                 <p className="bg-brand-cream text-brand-brown/55 rounded-md px-3 py-3 text-center text-xs">
                   No actions are available for this booking.
                 </p>
@@ -234,6 +276,37 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
           </section>
         </aside>
       </div>
+
+      <Dialog open={checkoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+        <DialogContent className="overflow-hidden p-0 sm:max-w-md">
+          <div className="p-6 sm:p-7">
+            <DialogHeader>
+              <div className="bg-brand-yellow/20 mb-3 flex size-11 items-center justify-center rounded-full">
+                <DoorOpen className="size-5 text-[#806300]" />
+              </div>
+              <DialogTitle className="text-2xl tracking-[-0.03em]">Check out guest?</DialogTitle>
+              <DialogDescription className="text-brand-brown/60 pt-1 leading-6">
+                This will complete booking {booking.id} and immediately make the space available for
+                new bookings on {formatBookingDate(booking.schedule.date)}.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+          <DialogFooter className="border-brand-brown/10 bg-brand-cream/60 border-t px-6 py-4 sm:px-7">
+            <DialogClose asChild>
+              <Button variant="outline" disabled={pending}>
+                Keep Booking Active
+              </Button>
+            </DialogClose>
+            <Button
+              className="bg-brand-yellow text-brand-black hover:bg-[#dfb20e]"
+              onClick={confirmCheckout}
+              disabled={pending}
+            >
+              <DoorOpen /> {pending ? "Checking Out..." : "Confirm Checkout"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
