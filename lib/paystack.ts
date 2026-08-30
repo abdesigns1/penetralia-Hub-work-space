@@ -1,5 +1,6 @@
 import "server-only";
 
+import { notifyBookingPaid } from "@/lib/email/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 interface PaystackVerification {
@@ -50,7 +51,7 @@ export async function reconcileSuccessfulPayment(data: PaystackVerification["dat
   }
   if (data.status !== "success") return { success: false, bookingId: payment.booking_id };
 
-  const { error: paymentError } = await supabase
+  const { data: updatedPayment, error: paymentError } = await supabase
     .from("payments")
     .update({
       status: "success",
@@ -59,7 +60,10 @@ export async function reconcileSuccessfulPayment(data: PaystackVerification["dat
       payment_method: data.channel,
       gateway_response: { status: data.status, response: data.gateway_response },
     })
-    .eq("id", payment.id);
+    .eq("id", payment.id)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
   if (paymentError) throw new Error(paymentError.message);
 
   const { error: bookingError } = await supabase
@@ -68,5 +72,12 @@ export async function reconcileSuccessfulPayment(data: PaystackVerification["dat
     .eq("id", payment.booking_id)
     .in("status", ["pending_payment", "confirmed"]);
   if (bookingError) throw new Error(bookingError.message);
-  return { success: true, bookingId: payment.booking_id };
+
+  if (updatedPayment) await notifyBookingPaid(payment.booking_id);
+
+  return {
+    success: true,
+    bookingId: payment.booking_id,
+    newlyConfirmed: Boolean(updatedPayment),
+  };
 }

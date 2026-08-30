@@ -4,6 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
+import {
+  notifyBookingCancelled,
+  notifyBookingCompleted,
+  notifyBookingPaid,
+} from "@/lib/email/notifications";
 import { createClient } from "@/lib/supabase/server";
 
 export async function updateBookingStatus(reference: string, status: "confirmed" | "cancelled") {
@@ -11,6 +16,7 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
   const parsed = z.string().min(8).max(80).safeParse(reference);
   if (!parsed.success) return { ok: false, message: "Invalid booking reference." };
   const supabase = await createClient();
+  let paidBookingId: string | null = null;
   if (status === "confirmed") {
     const { data: booking, error: lookupError } = await supabase
       .from("bookings")
@@ -25,12 +31,16 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
     if (payment.status !== "pending") {
       return { ok: false, message: "This cash payment is no longer pending." };
     }
-    const { error: paymentError } = await supabase
+    const { data: updatedPayment, error: paymentError } = await supabase
       .from("payments")
       .update({ status: "success", paid_at: new Date().toISOString(), payment_method: "cash" })
       .eq("id", payment.id)
-      .eq("status", "pending");
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
     if (paymentError) return { ok: false, message: paymentError.message };
+    if (!updatedPayment) return { ok: false, message: "This cash payment is no longer pending." };
+    paidBookingId = booking.id;
   }
   const changes =
     status === "confirmed"
@@ -41,6 +51,10 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
     .update(changes)
     .eq("booking_reference", parsed.data);
   if (error) return { ok: false, message: error.message };
+
+  if (status === "confirmed" && paidBookingId) await notifyBookingPaid(paidBookingId);
+  if (status === "cancelled") await notifyBookingCancelled(parsed.data);
+
   revalidatePath("/admin");
   revalidatePath("/admin/bookings");
   revalidatePath("/admin/payments");
@@ -81,6 +95,8 @@ export async function checkoutBooking(reference: string) {
   if (!booking) {
     return { ok: false, message: "Only a confirmed booking can be checked out." };
   }
+
+  await notifyBookingCompleted(parsed.data);
 
   revalidatePath("/admin");
   revalidatePath("/admin/bookings");

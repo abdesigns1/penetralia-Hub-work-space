@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createBookingHold } from "@/lib/bookings/create-hold";
+import { notifyCashBookingCreated } from "@/lib/email/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 const schema = z.object({
   spaceSlug: z.string().min(1),
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
         payment_method: "cash",
       });
     if (error) throw new Error(error.message);
+    await notifyCashBookingCreated(booking.id);
     return Response.json({
       reference: booking.booking_reference,
       slipUrl: `/booking/${encodeURIComponent(booking.booking_reference)}/success`,
