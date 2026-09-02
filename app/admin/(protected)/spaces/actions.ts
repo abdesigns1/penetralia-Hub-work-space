@@ -25,25 +25,23 @@ const spaceInputSchema = z
     capacity: z.number().int().positive(),
     amenities: z.array(z.string()).max(30),
     pricePerHour: z.number().nonnegative(),
-    pricingOptions: z
-      .array(
-        z.object({
-          id: z.enum([
-            "hourly",
-            "daily",
-            "half_day",
-            "full_day",
-            "weekend",
-            "weekly",
-            "monthly",
-            "annually",
-          ]),
-          label: z.string(),
-          durationMinutes: z.number().int().positive(),
-          amount: z.number().positive(),
-        }),
-      )
-      .min(1),
+    pricingOptions: z.array(
+      z.object({
+        id: z.enum([
+          "hourly",
+          "daily",
+          "half_day",
+          "full_day",
+          "weekend",
+          "weekly",
+          "monthly",
+          "annually",
+        ]),
+        label: z.string(),
+        durationMinutes: z.number().int().positive(),
+        amount: z.number().positive(),
+      }),
+    ),
     minimumHours: z.number().int().positive(),
     maximumHours: z.number().int().positive(),
     leadTimeHours: z.number().int().nonnegative(),
@@ -126,19 +124,21 @@ export async function saveSpace(input: SaveSpaceInput): Promise<SpaceActionState
     amount: option.amount,
     duration_minutes: option.durationMinutes,
   }));
-  const { error: pricingError } = await supabase
-    .from("space_pricing_options")
-    .upsert(pricingOptions, {
-      onConflict: "space_id,period",
-    });
-  if (pricingError) return { ok: false, message: pricingError.message };
+  if (pricingOptions.length) {
+    const { error: pricingError } = await supabase
+      .from("space_pricing_options")
+      .upsert(pricingOptions, {
+        onConflict: "space_id,period",
+      });
+    if (pricingError) return { ok: false, message: pricingError.message };
+  }
 
-  const retainedPeriods = pricingOptions.map((option) => option.period).join(",");
-  const { error: pricingDeleteError } = await supabase
-    .from("space_pricing_options")
-    .delete()
-    .eq("space_id", space.id)
-    .not("period", "in", `(${retainedPeriods})`);
+  let pricingDeleteQuery = supabase.from("space_pricing_options").delete().eq("space_id", space.id);
+  if (pricingOptions.length) {
+    const retainedPeriods = pricingOptions.map((option) => option.period).join(",");
+    pricingDeleteQuery = pricingDeleteQuery.not("period", "in", `(${retainedPeriods})`);
+  }
+  const { error: pricingDeleteError } = await pricingDeleteQuery;
   if (pricingDeleteError) return { ok: false, message: pricingDeleteError.message };
 
   revalidateSpaceRoutes(space.slug);

@@ -64,8 +64,14 @@ export default async function SpacesPage() {
                     </p>
                   </div>
                   <p className="text-sm font-semibold whitespace-nowrap">
-                    ₦{space.pricePerHour.toLocaleString("en-NG")}
-                    <span className="text-brand-brown/45 font-normal">/hr</span>
+                    {space.pricePerHour > 0 ? (
+                      <>
+                        ₦{space.pricePerHour.toLocaleString("en-NG")}
+                        <span className="text-brand-brown/45 font-normal">/hr</span>
+                      </>
+                    ) : (
+                      "Contact for pricing"
+                    )}
                   </p>
                 </div>
               </Link>

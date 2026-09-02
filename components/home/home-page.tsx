@@ -212,7 +212,9 @@ function FeaturedSection({ spaces }: { spaces: SpaceDetails[] }) {
                   </p>
                 </div>
                 <p className="text-sm font-semibold">
-                  ₦{space.pricePerHour.toLocaleString("en-NG")}/hr
+                  {space.pricePerHour > 0
+                    ? `₦${space.pricePerHour.toLocaleString("en-NG")}/hr`
+                    : "Contact for pricing"}
                 </p>
               </div>
             </article>

@@ -28,6 +28,22 @@ export function SpaceBookingCard({
   name: string;
   pricingOptions: readonly SpacePricingOption[];
 }) {
+  if (!pricingOptions.length) {
+    return <PricingUnavailableCard name={name} />;
+  }
+
+  return <PricedSpaceBookingCard slug={slug} name={name} pricingOptions={pricingOptions} />;
+}
+
+function PricedSpaceBookingCard({
+  slug,
+  name,
+  pricingOptions,
+}: {
+  slug: string;
+  name: string;
+  pricingOptions: readonly SpacePricingOption[];
+}) {
   const [selectedPeriod, setSelectedPeriod] = useState(pricingOptions[0]?.period ?? "hourly");
   const selectedRate = pricingOptions.find((rate) => rate.period === selectedPeriod)!;
   const [selectedTime, setSelectedTime] = useState<string>("10:00");
@@ -151,6 +167,27 @@ export function SpaceBookingCard({
         <br />
         Secured by Paystack
       </p>
+    </aside>
+  );
+}
+
+function PricingUnavailableCard({ name }: { name: string }) {
+  return (
+    <aside className="border-brand-brown/10 rounded-[26px] border bg-white p-6 shadow-[0_16px_50px_rgba(43,33,24,.06)] sm:p-8 lg:sticky lg:top-6">
+      <p className="booking-label text-[#806300]">Pricing unavailable</p>
+      <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em]">Contact for pricing</h2>
+      <p className="text-brand-brown/55 mt-4 text-sm leading-6">
+        Pricing for {name} is being finalized. Contact our team for current rates and booking
+        assistance.
+      </p>
+      <Button
+        asChild
+        className="bg-brand-yellow text-brand-black mt-7 h-12 w-full rounded-full text-[11px] font-extrabold tracking-[.16em] uppercase hover:bg-[#ddb000]"
+      >
+        <a href="mailto:penetraliahub01@gmail.com?subject=Pricing enquiry">
+          Contact our team <ArrowRight />
+        </a>
+      </Button>
     </aside>
   );
 }

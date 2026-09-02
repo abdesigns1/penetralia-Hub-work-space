@@ -321,7 +321,10 @@ const stepDescriptions: Record<SpaceFormStepId, { title: string; description: st
     title: "Amenities",
     description: "Select everything guests receive with this space.",
   },
-  pricing: { title: "Pricing", description: "Set the hourly rate displayed on the booking card." },
+  pricing: {
+    title: "Pricing",
+    description: "Add any rates that are currently available, or leave this section blank.",
+  },
   rules: {
     title: "Booking Rules",
     description: "Define booking duration, notice, and turnover time.",
@@ -826,9 +829,11 @@ function PricingStep({ data, update }: { data: NewSpaceFormData; update: UpdateS
         </FormField>
       ))}
       <div className="border-brand-yellow/35 bg-brand-yellow/8 rounded-lg border p-5 md:col-span-2">
-        <p className="admin-label text-[#806300]">Public pricing options</p>
+        <p className="admin-label text-[#806300]">Optional public pricing</p>
         <p className="text-brand-brown/60 mt-2 text-sm">
-          Guests will choose from every rate entered above.
+          Guests will choose from every rate entered above. If every field is blank, the public
+          website will show “Contact for pricing” and online booking will remain unavailable until a
+          rate is added.
         </p>
       </div>
     </div>

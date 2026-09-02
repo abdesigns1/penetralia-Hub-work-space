@@ -153,7 +153,11 @@ export function SpacesPage({ spaces }: { spaces: SpaceDetails[] }) {
                     <span className="flex items-center gap-1.5">
                       <UsersRound className="size-4" /> {space.capacity} guests
                     </span>
-                    <span>₦{space.pricePerHour.toLocaleString("en-NG")}/hr</span>
+                    <span>
+                      {space.pricePerHour > 0
+                        ? `₦${space.pricePerHour.toLocaleString("en-NG")}/hr`
+                        : "Not set"}
+                    </span>
                   </div>
                   <div className="border-brand-brown/10 mt-5 flex items-center gap-2 border-t pt-4">
                     <Button asChild variant="outline" size="sm" className="flex-1 bg-white">
@@ -192,7 +196,11 @@ export function SpacesPage({ spaces }: { spaces: SpaceDetails[] }) {
                   <td className="px-6 py-4 font-medium">{space.name}</td>
                   <td className="text-brand-brown/60 px-6 py-4">{space.category}</td>
                   <td className="px-6 py-4">{space.capacity}</td>
-                  <td className="px-6 py-4">₦{space.pricePerHour.toLocaleString("en-NG")}/hr</td>
+                  <td className="px-6 py-4">
+                    {space.pricePerHour > 0
+                      ? `₦${space.pricePerHour.toLocaleString("en-NG")}/hr`
+                      : "Not set"}
+                  </td>
                   <td className="px-6 py-4">
                     <span className="rounded-md bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
                       {space.status}

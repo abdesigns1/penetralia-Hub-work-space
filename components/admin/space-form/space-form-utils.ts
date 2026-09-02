@@ -23,7 +23,7 @@ export function createFormDataFromSpace(space: SpaceDetails): NewSpaceFormData {
     images: space.images.map((image) => image.src),
     imageFiles: space.images.map(() => null),
     amenities: [...space.amenities],
-    pricePerHour: String(space.pricePerHour),
+    pricePerHour: space.pricePerHour > 0 ? String(space.pricePerHour) : "",
     pricingOptions: {
       ...INITIAL_SPACE_FORM_DATA.pricingOptions,
       ...Object.fromEntries(
@@ -47,7 +47,7 @@ export function getCompletedSteps(data: NewSpaceFormData): StepCompletion {
     basic: Boolean(data.name && data.slug && data.summary && data.description),
     media: data.images.length >= 3 && data.images.every(Boolean),
     amenities: data.amenities.length > 0,
-    pricing: Number(data.pricePerHour) > 0,
+    pricing: true,
     rules: Number(data.minimumHours) > 0 && Number(data.maximumHours) >= Number(data.minimumHours),
     availability: Object.values(data.availability).some((day) => day.enabled),
     visibility: Boolean(data.status),

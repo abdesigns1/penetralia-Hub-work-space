@@ -68,8 +68,9 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
           >
             <option value="">Select a space</option>
             {spaces.map((space) => (
-              <option key={space.id} value={space.slug}>
+              <option key={space.id} value={space.slug} disabled={!space.pricingOptions.length}>
                 {space.name}
+                {space.pricingOptions.length ? "" : " — pricing unavailable"}
               </option>
             ))}
           </select>

@@ -68,9 +68,13 @@ export function SpaceManagementPage({ space }: { space: SpaceDetails }) {
           <section className="border-brand-brown/10 rounded-2xl border bg-white p-5">
             <p className="admin-label">Pricing</p>
             <p className="mt-4 text-3xl font-semibold">
-              ₦{space.pricePerHour.toLocaleString("en-NG")}
+              {space.pricePerHour > 0
+                ? `₦${space.pricePerHour.toLocaleString("en-NG")}`
+                : "Not set"}
             </p>
-            <p className="text-brand-brown/50 mt-1 text-xs">per hour</p>
+            <p className="text-brand-brown/50 mt-1 text-xs">
+              {space.pricePerHour > 0 ? "per hour" : "Add pricing when available"}
+            </p>
           </section>
           <section className="border-brand-brown/10 rounded-2xl border bg-white p-5">
             <p className="admin-label">Gallery</p>

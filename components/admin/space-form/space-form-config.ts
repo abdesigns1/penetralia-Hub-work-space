@@ -110,9 +110,9 @@ export const INITIAL_SPACE_FORM_DATA: NewSpaceFormData = {
   videoUrls: [],
   videoFiles: [],
   amenities: ["wifi", "power", "climate", "seating"],
-  pricePerHour: "15000",
+  pricePerHour: "",
   pricingOptions: {
-    hourly: "15000",
+    hourly: "",
     daily: "",
     half_day: "",
     full_day: "",
