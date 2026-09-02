@@ -1,19 +1,7 @@
 import type { AmenityKey, PricingPeriod } from "@/types/space";
+import { PRICING_PERIODS } from "@/lib/pricing";
 
-export const PRICING_PERIODS: ReadonlyArray<{
-  id: PricingPeriod;
-  label: string;
-  durationMinutes: number;
-}> = [
-  { id: "hourly", label: "Hourly", durationMinutes: 60 },
-  { id: "daily", label: "Daily", durationMinutes: 1440 },
-  { id: "half_day", label: "Half Day", durationMinutes: 240 },
-  { id: "full_day", label: "Full Day", durationMinutes: 480 },
-  { id: "weekend", label: "Weekend", durationMinutes: 2880 },
-  { id: "weekly", label: "Weekly", durationMinutes: 10080 },
-  { id: "monthly", label: "Monthly", durationMinutes: 43200 },
-  { id: "annually", label: "Annually", durationMinutes: 525600 },
-];
+export { PRICING_PERIODS };
 
 export const SPACE_FORM_STEPS = [
   { id: "basic", label: "Basic Info" },

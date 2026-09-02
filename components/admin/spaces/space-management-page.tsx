@@ -3,11 +3,14 @@ import Link from "next/link";
 import { ArrowLeft, CalendarClock, Eye, MapPin, Pencil, UsersRound } from "lucide-react";
 
 import type { SpaceDetails } from "@/types/space";
+import { formatNaira, getPrimaryPricingOption, PRICING_PERIOD_LABELS } from "@/lib/pricing";
 
 import { DeleteSpaceButton } from "./delete-space-button";
 import { Button } from "@/components/ui/button";
 
 export function SpaceManagementPage({ space }: { space: SpaceDetails }) {
+  const primaryPricing = getPrimaryPricingOption(space.pricingOptions);
+
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 py-8 sm:px-8">
       <Link
@@ -68,12 +71,12 @@ export function SpaceManagementPage({ space }: { space: SpaceDetails }) {
           <section className="border-brand-brown/10 rounded-2xl border bg-white p-5">
             <p className="admin-label">Pricing</p>
             <p className="mt-4 text-3xl font-semibold">
-              {space.pricePerHour > 0
-                ? `₦${space.pricePerHour.toLocaleString("en-NG")}`
-                : "Not set"}
+              {primaryPricing ? formatNaira(primaryPricing.amount) : "Not set"}
             </p>
             <p className="text-brand-brown/50 mt-1 text-xs">
-              {space.pricePerHour > 0 ? "per hour" : "Add pricing when available"}
+              {primaryPricing
+                ? `per ${PRICING_PERIOD_LABELS[primaryPricing.period]}`
+                : "Add pricing when available"}
             </p>
           </section>
           <section className="border-brand-brown/10 rounded-2xl border bg-white p-5">

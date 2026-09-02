@@ -6,6 +6,7 @@ import { ArrowUpRight, Users } from "lucide-react";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getPublishedSpaces } from "@/lib/spaces";
+import { formatPricingOption, getPrimaryPricingOption } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Spaces — Penetralia Hub",
@@ -64,14 +65,7 @@ export default async function SpacesPage() {
                     </p>
                   </div>
                   <p className="text-sm font-semibold whitespace-nowrap">
-                    {space.pricePerHour > 0 ? (
-                      <>
-                        ₦{space.pricePerHour.toLocaleString("en-NG")}
-                        <span className="text-brand-brown/45 font-normal">/hr</span>
-                      </>
-                    ) : (
-                      "Contact for pricing"
-                    )}
+                    {formatPricingOption(getPrimaryPricingOption(space.pricingOptions))}
                   </p>
                 </div>
               </Link>

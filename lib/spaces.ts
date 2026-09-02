@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { sortPricingOptions } from "@/lib/pricing";
 import type {
   AmenityKey,
   PricingPeriod,
@@ -115,12 +116,14 @@ function mapSpaceRow(row: SpaceRow): SpaceDetails {
     leadTimeHours: row.lead_time_hours,
     bufferMinutes: row.buffer_minutes,
     pricePerHour: Number(row.price_per_hour),
-    pricingOptions: (row.space_pricing_options ?? []).map((option) => ({
-      id: option.id,
-      period: option.period,
-      amount: Number(option.amount),
-      durationMinutes: option.duration_minutes,
-    })),
+    pricingOptions: sortPricingOptions(
+      (row.space_pricing_options ?? []).map((option) => ({
+        id: option.id,
+        period: option.period,
+        amount: Number(option.amount),
+        durationMinutes: option.duration_minutes,
+      })),
+    ),
     location: row.location,
     amenities: row.amenities,
     status: row.status,

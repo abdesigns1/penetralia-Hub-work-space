@@ -18,6 +18,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Button } from "@/components/ui/button";
 import { BookingSearch } from "@/components/home/booking-search";
+import { formatPricingOption, getPrimaryPricingOption } from "@/lib/pricing";
 
 import type { SpaceDetails } from "@/types/space";
 
@@ -212,9 +213,7 @@ function FeaturedSection({ spaces }: { spaces: SpaceDetails[] }) {
                   </p>
                 </div>
                 <p className="text-sm font-semibold">
-                  {space.pricePerHour > 0
-                    ? `₦${space.pricePerHour.toLocaleString("en-NG")}/hr`
-                    : "Contact for pricing"}
+                  {formatPricingOption(getPrimaryPricingOption(space.pricingOptions))}
                 </p>
               </div>
             </article>

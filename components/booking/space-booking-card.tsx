@@ -7,17 +7,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AvailabilityDatePicker } from "@/components/booking/availability-date-picker";
 import type { SpacePricingOption } from "@/types/space";
-
-const periodLabels = {
-  hourly: "Hourly",
-  daily: "Daily",
-  half_day: "Half Day",
-  full_day: "Full Day",
-  weekend: "Weekend",
-  weekly: "Weekly",
-  monthly: "Monthly",
-  annually: "Annually",
-} as const;
+import { formatNaira, PRICING_PERIOD_LABELS } from "@/lib/pricing";
 
 export function SpaceBookingCard({
   slug,
@@ -81,7 +71,7 @@ function PricedSpaceBookingCard({
   return (
     <aside className="border-brand-brown/10 rounded-[26px] border bg-white p-6 shadow-[0_16px_50px_rgba(43,33,24,.06)] sm:p-8 lg:sticky lg:top-6">
       <p className="text-3xl font-semibold tracking-[-0.04em]">From {formatNaira(total)}</p>
-      <p className="text-brand-brown/50 mt-1 text-sm">/ {periodLabels[selectedPeriod]}</p>
+      <p className="text-brand-brown/50 mt-1 text-sm">/ {PRICING_PERIOD_LABELS[selectedPeriod]}</p>
 
       <div className="bg-brand-brown/10 my-7 h-px" />
 
@@ -129,7 +119,7 @@ function PricedSpaceBookingCard({
             >
               {pricingOptions.map((rate) => (
                 <option key={rate.period} value={rate.period}>
-                  {periodLabels[rate.period]} — {formatNaira(rate.amount)}
+                  {PRICING_PERIOD_LABELS[rate.period]} — {formatNaira(rate.amount)}
                 </option>
               ))}
             </select>
@@ -140,7 +130,7 @@ function PricedSpaceBookingCard({
 
       <div className="mt-7 rounded-xl bg-[#f1efeb] p-4 text-sm">
         <SummaryRow label="Workspace" value={name.replace(" Workspace", "")} />
-        <SummaryRow label="Rate" value={periodLabels[selectedPeriod]} />
+        <SummaryRow label="Rate" value={PRICING_PERIOD_LABELS[selectedPeriod]} />
         <div className="bg-brand-brown/10 my-3 h-px" />
         <SummaryRow label="Total" value={formatNaira(total)} strong />
       </div>
@@ -209,8 +199,4 @@ function SummaryRow({
       <span>{value}</span>
     </div>
   );
-}
-
-function formatNaira(amount: number) {
-  return `₦${new Intl.NumberFormat("en-NG").format(amount)}`;
 }
