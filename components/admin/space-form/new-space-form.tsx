@@ -30,6 +30,7 @@ import {
   ACCESS_TYPES,
   AMENITY_OPTIONS,
   INITIAL_SPACE_FORM_DATA,
+  MAX_VIDEO_FILE_SIZE_BYTES,
   SPACE_CATEGORIES,
   SPACE_FORM_STEPS,
   PRICING_PERIODS,
@@ -473,6 +474,7 @@ function MediaStep({
   update: UpdateSpaceData;
   createLocalPreview: (file: File) => string;
 }) {
+  const [videoError, setVideoError] = useState<string | null>(null);
   const images = Array.from(
     { length: Math.max(3, data.images.length) },
     (_, index) => data.images[index] ?? "",
@@ -523,6 +525,11 @@ function MediaStep({
 
   function uploadVideo(index: number, file?: File) {
     if (!file) return;
+    if (file.size > MAX_VIDEO_FILE_SIZE_BYTES) {
+      setVideoError(`${file.name} is larger than the 100 MB video upload limit.`);
+      return;
+    }
+    setVideoError(null);
     const nextUrls = [...videos];
     const nextFiles = [...videoFiles];
     nextUrls[index] = createLocalPreview(file);
@@ -655,10 +662,19 @@ function MediaStep({
           <div>
             <h3 className="text-sm font-semibold">Space Videos</h3>
             <p className="text-brand-brown/50 mt-1 text-xs leading-5">
-              Add up to two optional walkthrough or promotional videos for this space.
+              Add up to two optional walkthrough or promotional videos. Maximum 100 MB per video.
             </p>
           </div>
         </div>
+
+        {videoError ? (
+          <p
+            className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            role="alert"
+          >
+            {videoError}
+          </p>
+        ) : null}
 
         <div className="space-y-5">
           {videos.map((video, index) => (

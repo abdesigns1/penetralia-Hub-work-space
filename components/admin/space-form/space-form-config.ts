@@ -3,6 +3,8 @@ import { PRICING_PERIODS } from "@/lib/pricing";
 
 export { PRICING_PERIODS };
 
+export const MAX_VIDEO_FILE_SIZE_BYTES = 100 * 1024 * 1024;
+
 export const SPACE_FORM_STEPS = [
   { id: "basic", label: "Basic Info" },
   { id: "media", label: "Media" },

@@ -3,6 +3,7 @@ import type { SpaceDetails } from "@/types/space";
 
 import {
   INITIAL_SPACE_FORM_DATA,
+  MAX_VIDEO_FILE_SIZE_BYTES,
   type NewSpaceFormData,
   type SpaceFormStepId,
 } from "./space-form-config";
@@ -65,6 +66,9 @@ export async function uploadMediaFiles(
     urls.map(async (url, index) => {
       const file = files[index];
       if (!file) return url;
+      if (bucket === "space-videos" && file.size > MAX_VIDEO_FILE_SIZE_BYTES) {
+        throw new Error(`${file.name} exceeds the 100 MB video upload limit.`);
+      }
 
       const path = `${slug}/${crypto.randomUUID()}-${index}.${getFileExtension(file.name)}`;
       const { error } = await supabase.storage.from(bucket).upload(path, file, {
