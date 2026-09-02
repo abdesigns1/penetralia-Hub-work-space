@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock3, MapPin } from "lucide-react";
+import { Clock3, LoaderCircle, MapPin } from "lucide-react";
 
 import { AvailabilityDatePicker } from "@/components/booking/availability-date-picker";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
   const [date, setDate] = useState("");
   const [pricingPeriod, setPricingPeriod] = useState<PricingPeriod>("hourly");
   const [error, setError] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
   const selectedSpace = spaces.find((space) => space.slug === slug);
   const selectedRate = selectedSpace?.pricingOptions.find((rate) => rate.period === pricingPeriod);
   const duration = Math.ceil((selectedRate?.durationMinutes ?? 60) / 60);
@@ -32,15 +33,27 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
     setError(null);
     if (!slug || !date) return setError("Select a space and an available date.");
     if (!selectedRate) return setError("This pricing option is not available for that space.");
-    const response = await fetch(
-      `/api/spaces/${slug}/availability?date=${date}&duration=${duration}`,
-    );
-    const body = await response.json();
-    if (!response.ok || !body.times?.length)
-      return setError("That date is no longer available. Please choose another.");
-    router.push(
-      `/book/${slug}?date=${date}&duration=${duration}&rate=${pricingPeriod}&time=${body.times[0]}`,
-    );
+    setIsChecking(true);
+
+    try {
+      const response = await fetch(
+        `/api/spaces/${slug}/availability?date=${date}&duration=${duration}`,
+      );
+      const body = await response.json();
+
+      if (!response.ok || !body.times?.length) {
+        setError("That date is no longer available. Please choose another.");
+        setIsChecking(false);
+        return;
+      }
+
+      router.push(
+        `/book/${slug}?date=${date}&duration=${duration}&rate=${pricingPeriod}&time=${body.times[0]}`,
+      );
+    } catch {
+      setError("We could not check availability. Check your connection and try again.");
+      setIsChecking(false);
+    }
   }
   return (
     <form
@@ -123,9 +136,18 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
       </label>
       <Button
         type="submit"
+        disabled={isChecking}
+        aria-busy={isChecking}
         className="bg-brand-black hover:bg-brand-brown mt-1 h-13 rounded-full px-7 text-xs tracking-wider uppercase md:mt-0 md:h-12"
       >
-        Check availability
+        {isChecking ? (
+          <>
+            <LoaderCircle className="animate-spin" aria-hidden="true" />
+            Checking…
+          </>
+        ) : (
+          "Check availability"
+        )}
       </Button>
       {error ? (
         <p className="mt-1 rounded-2xl bg-red-50 px-4 py-3 text-xs text-red-700 md:col-span-4 md:mx-4 md:mb-2">
