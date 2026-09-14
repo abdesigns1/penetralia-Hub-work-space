@@ -122,20 +122,20 @@ function CategoriesSection() {
         <CategoryCard
           title="Workspaces & Offices"
           note="Focused spaces built for focused work."
-          image="/images/home/coworking.png"
+          image="/images/home/IMG_0843.jpeg"
           className="min-h-[450px]"
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <CategoryCard
             title="Podcast Studios"
             note="Acoustically treated spaces."
-            image="/images/home/podcast.png"
+            image="/images/home/WhatsApp Image 2026-06-19 at 12.37.03.jpeg"
             className="min-h-[215px]"
           />
           <CategoryCard
             title="Training & Event Spaces"
             note="Workshops and gatherings."
-            image="/images/home/training.png"
+            image="/images/home/IMG_0852.jpeg"
             className="min-h-[215px]"
           />
         </div>
@@ -309,7 +309,7 @@ function ExperienceSection() {
       <div className="section-shell grid items-center gap-12 lg:grid-cols-2">
         <div className="relative min-h-[520px] overflow-hidden rounded-2xl">
           <Image
-            src="/images/home/hero.png"
+            src="/images/home/IMG_0843.jpeg"
             alt="Shared amenities at Penetralia Hub"
             fill
             sizes="(min-width: 1024px) 50vw, 100vw"
@@ -345,8 +345,8 @@ function CallToAction() {
     <section className="section-shell py-10 sm:py-14 lg:py-20">
       <div className="bg-brand-brown relative isolate min-h-[560px] overflow-hidden rounded-[2rem] text-white shadow-[0_30px_80px_rgba(43,33,24,0.16)] sm:min-h-[540px] lg:min-h-[500px]">
         <Image
-          src="/images/home/hero.png"
-          alt="The light-filled workspace at The Penetralia Hub"
+          src="/images/home/IMG_0852.jpeg"
+          alt="Training space at The Penetralia Hub"
           fill
           sizes="(max-width: 1280px) 100vw, 1184px"
           className="object-cover object-center lg:object-[70%_center]"

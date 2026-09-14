@@ -5,19 +5,15 @@ import { useEffect, useState } from "react";
 
 const heroSlides = [
   {
-    src: "/images/home/hero.png",
+    src: "/images/home/IMG_0843.jpeg",
     position: "object-center",
   },
   {
-    src: "/images/home/coworking.png",
+    src: "/images/home/IMG_0852.jpeg",
     position: "object-center",
   },
   {
-    src: "/images/spaces/executive-main.png",
-    position: "object-center",
-  },
-  {
-    src: "/images/home/training.png",
+    src: "/images/home/WhatsApp Image 2026-06-19 at 12.37.03.jpeg",
     position: "object-center",
   },
 ] as const;

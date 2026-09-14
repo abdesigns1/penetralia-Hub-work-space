@@ -2,11 +2,19 @@ import Link from "next/link";
 
 import { BrandMark } from "@/components/layout/site-header";
 
+const footerNavigation = [
+  { label: "Home", href: "/" },
+  { label: "Spaces", href: "/spaces" },
+  { label: "About", href: "/#about" },
+  { label: "How it works", href: "/#process" },
+  { label: "Contact", href: "/#contact" },
+] as const;
+
 export function SiteFooter() {
   return (
     <footer id="contact" className="bg-[#2a0e03] text-white/65">
-      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-        <div className="grid gap-12 border-b border-white/10 pb-14 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
+      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12 lg:py-16">
+        <div className="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-[1.4fr_1fr] md:items-end">
           <div>
             <BrandMark light />
             <p className="mt-6 max-w-xs text-sm leading-6">
@@ -14,49 +22,26 @@ export function SiteFooter() {
               inspire your best work.
             </p>
           </div>
-          <FooterColumn
-            title="Spaces"
-            links={["Workspaces", "Meeting Rooms", "Podcast Studios", "Event Spaces"]}
-          />
-          <FooterColumn
-            title="Company"
-            links={["About Us", "How It Works", "Careers", "Contact"]}
-          />
-          <div>
-            <p className="eyebrow text-brand-yellow">Newsletter</p>
-            <p className="mt-4 text-sm leading-6">
-              Subscribe for updates on new spaces and exclusive offers.
-            </p>
-            <div className="mt-8 border-b border-white/25 pb-3 text-sm text-white/40">
-              Email address <span className="float-right">→</span>
-            </div>
-          </div>
+          <nav aria-label="Footer navigation" className="md:justify-self-end">
+            <p className="eyebrow text-brand-yellow">Explore</p>
+            <ul className="mt-5 flex max-w-md flex-wrap gap-x-7 gap-y-4 text-sm">
+              {footerNavigation.map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="transition-colors hover:text-white">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
         <div className="flex flex-col gap-4 pt-8 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 The Penetralia Hub. All rights reserved.</p>
-          <div className="flex gap-6">
-            <Link href="#">Privacy Policy</Link>
-            <Link href="/policies/cancellations">Cancellation & Refund Policy</Link>
-          </div>
+          <Link href="/policies/cancellations" className="transition-colors hover:text-white">
+            Cancellation &amp; Refund Policy
+          </Link>
         </div>
       </div>
     </footer>
-  );
-}
-
-function FooterColumn({ title, links }: { title: string; links: readonly string[] }) {
-  return (
-    <div>
-      <p className="eyebrow text-brand-yellow">{title}</p>
-      <ul className="mt-4 space-y-3 text-sm">
-        {links.map((link) => (
-          <li key={link}>
-            <Link href="#" className="transition-colors hover:text-white">
-              {link}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

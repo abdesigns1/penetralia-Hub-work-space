@@ -101,6 +101,10 @@
     scroll-behavior: smooth;
   }
 
+  a[href] {
+    cursor: pointer;
+  }
+
   button,
   a,
   summary {
