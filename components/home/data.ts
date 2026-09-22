@@ -41,12 +41,12 @@ export const faqs = [
   {
     question: "How many people can the meeting room accommodate?",
     answer:
-      "Our meeting room comfortably seats up to 30 people in a standard setup and can accommodate up to 35 people at maximum capacity. Share the details of your event with us so we can confirm availability and recommend the best setup for your needs.",
+      "Our meeting room comfortably seats up to 25 people in a standard setup. Share the details of your event with us so we can confirm availability and recommend the best setup for your needs.",
   },
   {
-    question: "How much does it cost to book the room?",
+    question: "How much does it cost to book the meeting room?",
     answer:
-      "The meeting room costs ₦15,000 per hour. Share your preferred date, time, and a few details about your event so we can confirm availability and provide the exact total cost.",
+      "The meeting room costs ₦20,000 per hour. Share your preferred date, time, and a few details about your event so we can confirm availability and provide the exact total cost.",
   },
   {
     question: "What facilities are included in the room?",
@@ -56,7 +56,7 @@ export const faqs = [
   {
     question: "Is parking available, and where are you located?",
     answer:
-      "Yes. We provide dedicated parking for guests to ensure a smooth, stress-free arrival. The Penetralia Hub is conveniently located in Ikeja, Lagos, Nigeria. Share your event details with us so we can confirm availability and assist you further.",
+      "Yes. We provide dedicated parking for guests to ensure a smooth, stress-free arrival. The Penetralia Hub is conveniently located in 2nd floor Lanre Shitu motors Mabushi, Abuja, Nigeria. Share your event details with us so we can confirm availability and assist you further.",
   },
   {
     question: "What kind of events can I use the space for?",
