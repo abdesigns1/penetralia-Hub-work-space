@@ -1,5 +1,6 @@
 import "server-only";
 
+import { lagosTime, listBookingWindows } from "@/lib/bookings/availability";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PricingPeriod } from "@/types/space";
 
@@ -35,34 +36,32 @@ export async function createBookingHold(input: HoldInput) {
     .single();
   if (rateError) throw new Error("Choose a valid pricing option.");
 
-  const startsAt = new Date(`${input.date}T${input.time}:00+01:00`);
-  if (Number.isNaN(startsAt.getTime())) throw new Error("Choose a valid date and time.");
-  if (startsAt.getTime() <= Date.now()) throw new Error("Choose a future date and time.");
-  const endsAt = new Date(startsAt.getTime() + rate.duration_minutes * 60 * 1000);
-  if (startsAt.getTime() < Date.now() + space.lead_time_hours * 60 * 60 * 1000) {
-    throw new Error(`This space requires at least ${space.lead_time_hours} hours’ notice.`);
-  }
+  const requestedStart = new Date(`${input.date}T${input.time}:00+01:00`);
+  if (Number.isNaN(requestedStart.getTime())) throw new Error("Choose a valid date and time.");
   const weekday = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     timeZone: "Africa/Lagos",
-  }).format(startsAt);
+  }).format(requestedStart);
   const rule = (
     space.availability as Record<string, { enabled: boolean; opensAt: string; closesAt: string }>
   )[weekday];
-  const localTime = (value: Date) =>
-    new Intl.DateTimeFormat("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "Africa/Lagos",
-    }).format(value);
-  const mustEndWithinBusinessHours = ["hourly", "half_day", "full_day"].includes(rate.period);
-  if (
-    !rule?.enabled ||
-    localTime(startsAt) < rule.opensAt ||
-    (mustEndWithinBusinessHours && localTime(endsAt) > rule.closesAt)
-  ) {
-    throw new Error("That time is outside this space’s operating hours.");
+  if (!rule?.enabled) throw new Error("That date is outside this space’s operating days.");
+
+  const bookingWindows = listBookingWindows({
+    day: input.date,
+    period: rate.period as PricingPeriod,
+    durationMinutes: rate.duration_minutes,
+    rule,
+  });
+  const bookingWindow =
+    rate.period === "full_day"
+      ? bookingWindows[0]
+      : bookingWindows.find((window) => lagosTime(window.startsAt) === input.time);
+  if (!bookingWindow) throw new Error("That time is outside this space’s operating hours.");
+  const { startsAt, endsAt } = bookingWindow;
+  if (startsAt.getTime() <= Date.now()) throw new Error("Choose a future date and time.");
+  if (startsAt.getTime() < Date.now() + space.lead_time_hours * 60 * 60 * 1000) {
+    throw new Error(`This space requires at least ${space.lead_time_hours} hours’ notice.`);
   }
   const { data: blocks, error: blockError } = await supabase
     .from("space_blocks")
@@ -96,7 +95,7 @@ export async function createBookingHold(input: HoldInput) {
       notes: input.notes?.trim() || null,
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
-      duration_minutes: rate.duration_minutes,
+      duration_minutes: Math.round((endsAt.getTime() - startsAt.getTime()) / 60_000),
       pricing_period: rate.period,
       pricing_option_id: rate.id,
       amount,
@@ -110,8 +109,7 @@ export async function createBookingHold(input: HoldInput) {
     .single();
 
   if (error?.code === "23P01") throw new Error("That time was just booked. Choose another slot.");
-  if (error?.code === "23505")
-    throw new Error("This space already has a booking on that date. Choose another date.");
+  if (error?.code === "23505") throw new Error("Unable to create a unique booking reference.");
   if (error) throw new Error(error.message);
   return booking;
 }

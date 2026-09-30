@@ -6,7 +6,7 @@ const schema = z.object({
   spaceSlug: z.string().min(1),
   date: z.string().date(),
   time: z.string().regex(/^\d{2}:\d{2}$/),
-  durationHours: z.number().int().positive(),
+  durationHours: z.number().positive(),
   pricingPeriod: z.enum([
     "hourly",
     "daily",

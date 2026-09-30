@@ -20,16 +20,17 @@ export default async function BookSpacePage({
 
   if (!space) notFound();
 
-  const durationValue = Array.isArray(query.duration) ? query.duration[0] : query.duration;
-  const duration = Math.min(
-    8,
-    Math.max(space.minimumHours, Number(durationValue) || space.minimumHours),
-  );
   const dateValue = Array.isArray(query.date) ? query.date[0] : query.date;
   const timeValue = Array.isArray(query.time) ? query.time[0] : query.time;
   const rateValue = Array.isArray(query.rate) ? query.rate[0] : query.rate;
   const selectedRate = space.pricingOptions.find((rate) => rate.period === rateValue);
   if (!selectedRate) notFound();
+  const durationValue = Array.isArray(query.duration) ? query.duration[0] : query.duration;
+  const requestedDuration = Number(durationValue);
+  const duration =
+    Number.isFinite(requestedDuration) && requestedDuration > 0
+      ? requestedDuration
+      : selectedRate.durationMinutes / 60;
 
   return (
     <main className="bg-brand-cream">

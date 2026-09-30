@@ -4,15 +4,18 @@ import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import type { PricingPeriod } from "@/types/space";
 export function AvailabilityDatePicker({
   slug,
   duration,
+  period,
   value,
   onChange,
   className,
 }: {
   slug: string;
   duration: number;
+  period: PricingPeriod;
   value: string;
   onChange: (value: string) => void;
   className?: string;
@@ -25,9 +28,12 @@ export function AvailabilityDatePicker({
     if (!slug) return;
     const controller = new AbortController();
     Promise.resolve().then(() => setLoading(true));
-    fetch(`/api/spaces/${slug}/availability?month=${monthKey}&duration=${duration}`, {
-      signal: controller.signal,
-    })
+    fetch(
+      `/api/spaces/${slug}/availability?month=${monthKey}&duration=${duration}&period=${period}`,
+      {
+        signal: controller.signal,
+      },
+    )
       .then((r) => r.json())
       .then((body) =>
         setUnavailable(Array.isArray(body.unavailableDates) ? body.unavailableDates : []),
@@ -37,7 +43,7 @@ export function AvailabilityDatePicker({
       })
       .finally(() => setLoading(false));
     return () => controller.abort();
-  }, [slug, duration, monthKey]);
+  }, [slug, duration, monthKey, period]);
   const selected = value ? fromDate(value) : undefined;
   const unavailableDays = unavailable.map(fromDate);
   return (
@@ -75,7 +81,7 @@ export function AvailabilityDatePicker({
           }}
         />
         <p className="text-brand-brown/45 border-t px-3 pt-2 text-[11px]">
-          {loading ? "Checking live availability…" : "Crossed-out dates are unavailable."}
+          {loading ? "Checking live availability…" : "Crossed-out dates have no available times."}
         </p>
       </PopoverContent>
     </Popover>

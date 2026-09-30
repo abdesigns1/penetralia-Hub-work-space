@@ -10,6 +10,7 @@ import type { PricingPeriod, SpaceSummary } from "@/types/space";
 
 const durationOptions: ReadonlyArray<{ value: PricingPeriod; label: string }> = [
   { value: "hourly", label: "Hourly" },
+  { value: "daily", label: "Daily" },
   { value: "half_day", label: "Half Day" },
   { value: "full_day", label: "Full Day" },
   { value: "weekend", label: "Weekend" },
@@ -37,7 +38,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
 
     try {
       const response = await fetch(
-        `/api/spaces/${slug}/availability?date=${date}&duration=${duration}`,
+        `/api/spaces/${slug}/availability?date=${date}&duration=${duration}&period=${pricingPeriod}`,
       );
       const body = await response.json();
 
@@ -48,7 +49,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
       }
 
       router.push(
-        `/book/${slug}?date=${date}&duration=${duration}&rate=${pricingPeriod}&time=${body.times[0]}`,
+        `/book/${slug}?date=${date}&duration=${(body.durationMinutes ?? duration * 60) / 60}&rate=${pricingPeriod}&time=${body.times[0]}`,
       );
     } catch {
       setError("We could not check availability. Check your connection and try again.");
@@ -96,6 +97,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
         <AvailabilityDatePicker
           slug={slug}
           duration={duration}
+          period={pricingPeriod}
           value={date}
           onChange={setDate}
           className="h-10 border-0 px-3 md:h-9 md:px-2"

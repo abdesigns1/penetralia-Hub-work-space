@@ -1,14 +1,38 @@
+import {
+  lagosTime,
+  listBookingWindows,
+  overlaps,
+  type BookingWindow,
+} from "@/lib/bookings/availability";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { PricingPeriod } from "@/types/space";
 
 type Rule = { enabled: boolean; opensAt: string; closesAt: string };
 const activeStatuses = ["pending_payment", "pending_confirmation", "confirmed"];
+const pricingPeriods: PricingPeriod[] = [
+  "hourly",
+  "daily",
+  "half_day",
+  "full_day",
+  "weekend",
+  "weekly",
+  "monthly",
+  "annually",
+];
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const url = new URL(request.url);
   const day = url.searchParams.get("date");
   const month = url.searchParams.get("month");
-  const duration = Math.max(1, Math.min(24 * 366, Number(url.searchParams.get("duration") || 1)));
+  const requestedDuration = Number(url.searchParams.get("duration") || 1);
+  if (!Number.isFinite(requestedDuration) || requestedDuration <= 0)
+    return Response.json({ error: "Invalid duration." }, { status: 400 });
+  const duration = Math.max(1, Math.min(24 * 366, requestedDuration));
+  const requestedPeriod = url.searchParams.get("period") ?? "hourly";
+  const period = pricingPeriods.includes(requestedPeriod as PricingPeriod)
+    ? (requestedPeriod as PricingPeriod)
+    : "hourly";
   if (!day && !month)
     return Response.json({ error: "A date or month is required." }, { status: 400 });
   if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))
@@ -17,7 +41,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return Response.json({ error: "Invalid month." }, { status: 400 });
 
   const supabase = createAdminClient();
-  let spaceQuery = supabase.from("spaces").select("id,availability").eq("status", "published");
+  let spaceQuery = supabase
+    .from("spaces")
+    .select("id,availability,lead_time_hours")
+    .eq("status", "published");
   spaceQuery = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
     ? spaceQuery.eq("id", id)
     : spaceQuery.eq("slug", id);
@@ -25,6 +52,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (error || !space) return Response.json({ error: "Space not found." }, { status: 404 });
 
   const range = month ? monthRange(month) : dayRange(day!);
+  const queryEnd = new Date(range.end.getTime() + duration * 60 * 60_000);
   const [{ data: bookings, error: bookingError }, { data: blocks, error: blockError }] =
     await Promise.all([
       supabase
@@ -32,48 +60,63 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         .select("starts_at,ends_at")
         .eq("space_id", space.id)
         .in("status", activeStatuses)
-        .lt("starts_at", range.end.toISOString())
+        .lt("starts_at", queryEnd.toISOString())
         .gt("ends_at", range.start.toISOString()),
       supabase
         .from("space_blocks")
         .select("starts_at,ends_at")
         .or(`space_id.is.null,space_id.eq.${space.id}`)
-        .lt("starts_at", range.end.toISOString())
+        .lt("starts_at", queryEnd.toISOString())
         .gt("ends_at", range.start.toISOString()),
     ]);
   if (bookingError || blockError)
     return Response.json({ error: "Unable to load availability." }, { status: 500 });
   const rules = space.availability as Record<string, Rule>;
+  const earliestStart = new Date(Date.now() + space.lead_time_hours * 60 * 60_000);
+  const durationMinutes = Math.round(duration * 60);
 
   if (month) {
     const unavailableDates: string[] = [];
     const cursor = new Date(range.start);
     while (cursor < range.end) {
       const value = lagosDate(cursor);
-      const dateRange = dayRange(value);
-      const occupied = (bookings ?? []).some(
-        (item) => lagosDate(new Date(item.starts_at)) === value,
-      );
-      const blocked = (blocks ?? []).some(
-        (item) =>
-          new Date(item.starts_at) < dateRange.end && new Date(item.ends_at) > dateRange.start,
-      );
-      if (!rules[weekday(cursor)]?.enabled || occupied || blocked) unavailableDates.push(value);
+      const rule = rules[weekday(cursor)];
+      const windows = rule ? listBookingWindows({ day: value, period, durationMinutes, rule }) : [];
+      if (
+        !windows.some((window) => isAvailable(window, bookings ?? [], blocks ?? [], earliestStart))
+      )
+        unavailableDates.push(value);
       cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
     return Response.json({ unavailableDates });
   }
 
   const rule = rules[weekday(range.start)];
-  if (!rule?.enabled || (bookings ?? []).length || (blocks ?? []).length)
-    return Response.json({ times: [] });
-  const [openHour] = rule.opensAt.split(":").map(Number);
-  const [closeHour] = rule.closesAt.split(":").map(Number);
-  if (duration > closeHour - openHour) return Response.json({ times: [rule.opensAt] });
-  const times: string[] = [];
-  for (let hour = openHour; hour + duration <= closeHour; hour++)
-    times.push(`${String(hour).padStart(2, "0")}:00`);
-  return Response.json({ times });
+  if (!rule?.enabled) return Response.json({ times: [], slots: [] });
+
+  const slots = listBookingWindows({ day: day!, period, durationMinutes, rule }).map((window) => ({
+    time: lagosTime(window.startsAt),
+    available: isAvailable(window, bookings ?? [], blocks ?? [], earliestStart),
+    durationMinutes: Math.round((window.endsAt.getTime() - window.startsAt.getTime()) / 60_000),
+  }));
+  return Response.json({
+    times: slots.filter((slot) => slot.available).map((slot) => slot.time),
+    slots,
+    durationMinutes: slots[0]?.durationMinutes ?? durationMinutes,
+  });
+}
+
+function isAvailable(
+  window: BookingWindow,
+  bookings: Array<{ starts_at: string; ends_at: string }>,
+  blocks: Array<{ starts_at: string; ends_at: string }>,
+  earliestStart: Date,
+) {
+  return (
+    window.startsAt >= earliestStart &&
+    !bookings.some((booking) => overlaps(window, booking)) &&
+    !blocks.some((block) => overlaps(window, block))
+  );
 }
 
 function dayRange(day: string) {

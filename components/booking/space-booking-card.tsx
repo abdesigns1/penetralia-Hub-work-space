@@ -38,35 +38,48 @@ function PricedSpaceBookingCard({
   const selectedRate = pricingOptions.find((rate) => rate.period === selectedPeriod)!;
   const [selectedTime, setSelectedTime] = useState<string>("10:00");
   const duration = Math.ceil((selectedRate?.durationMinutes ?? 60) / 60);
+  const [effectiveDuration, setEffectiveDuration] = useState(duration);
   const [date, setDate] = useState("");
   const [availableTimes, setAvailableTimes] = useState<string[]>([]);
+  const [slots, setSlots] = useState<Array<{ time: string; available: boolean }>>([]);
   const total = selectedRate?.amount ?? 0;
   const checkoutHref = useMemo(() => {
     const query = new URLSearchParams({
       time: selectedTime,
-      duration: String(duration),
+      duration: String(effectiveDuration),
       rate: selectedPeriod,
     });
     if (date) query.set("date", date);
     return `/book/${slug}?${query.toString()}`;
-  }, [date, duration, selectedPeriod, selectedTime, slug]);
+  }, [date, effectiveDuration, selectedPeriod, selectedTime, slug]);
   useEffect(() => {
     if (!date) return;
     const controller = new AbortController();
-    fetch(`/api/spaces/${slug}/availability?date=${date}&duration=${duration}`, {
-      signal: controller.signal,
-    })
+    fetch(
+      `/api/spaces/${slug}/availability?date=${date}&duration=${duration}&period=${selectedPeriod}`,
+      {
+        signal: controller.signal,
+      },
+    )
       .then((r) => r.json())
       .then((body) => {
         const times = Array.isArray(body.times) ? body.times : [];
+        const nextSlots = Array.isArray(body.slots) ? body.slots : [];
         setAvailableTimes(times);
+        setSlots(nextSlots);
+        setEffectiveDuration(
+          Number.isFinite(body.durationMinutes) ? body.durationMinutes / 60 : duration,
+        );
         setSelectedTime((current) => (times.includes(current) ? current : (times[0] ?? "")));
       })
       .catch((error) => {
-        if (error.name !== "AbortError") setAvailableTimes([]);
+        if (error.name !== "AbortError") {
+          setAvailableTimes([]);
+          setSlots([]);
+        }
       });
     return () => controller.abort();
-  }, [date, duration, slug]);
+  }, [date, duration, selectedPeriod, slug]);
 
   return (
     <aside className="border-brand-brown/10 rounded-[26px] border bg-white p-6 shadow-[0_16px_50px_rgba(43,33,24,.06)] sm:p-8 lg:sticky lg:top-6">
@@ -81,6 +94,7 @@ function PricedSpaceBookingCard({
           <AvailabilityDatePicker
             slug={slug}
             duration={duration}
+            period={selectedPeriod}
             value={date}
             onChange={setDate}
             className="mt-2"
@@ -90,13 +104,15 @@ function PricedSpaceBookingCard({
         <fieldset>
           <legend className="booking-label">Available time</legend>
           <div className="mt-2 grid grid-cols-3 gap-2">
-            {availableTimes.map((time) => (
+            {slots.map(({ time, available }) => (
               <button
                 key={time}
                 type="button"
+                disabled={!available}
                 onClick={() => setSelectedTime(time)}
-                className={`h-10 rounded-full border text-xs font-semibold transition ${selectedTime === time ? "border-brand-yellow bg-brand-yellow text-brand-black" : "border-brand-brown/15 hover:border-brand-yellow"}`}
+                className={`h-10 rounded-full border text-xs font-semibold transition ${selectedTime === time ? "border-brand-yellow bg-brand-yellow text-brand-black" : available ? "border-brand-brown/15 hover:border-brand-yellow" : "border-red-200 bg-red-50 text-red-500 line-through opacity-60"}`}
                 aria-pressed={selectedTime === time}
+                aria-label={`${time}${available ? " available" : " unavailable"}`}
               >
                 {time}
               </button>
