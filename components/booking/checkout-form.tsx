@@ -7,10 +7,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   Banknote,
+  Building2,
   CalendarDays,
   Clock3,
-  CreditCard,
-  LockKeyhole,
   MapPin,
   ShieldCheck,
 } from "lucide-react";
@@ -30,7 +29,7 @@ const checkoutSchema = z.object({
   company: z.string().trim().optional(),
   purpose: z.string().trim().optional(),
   notes: z.string().trim().max(500, "Notes must be 500 characters or fewer").optional(),
-  paymentMethod: z.enum(["paystack", "cash"]),
+  paymentMethod: z.enum(["bank_transfer", "cash"]),
 });
 
 type CheckoutValues = z.infer<typeof checkoutSchema>;
@@ -57,33 +56,32 @@ export function CheckoutForm({
     control,
   } = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { paymentMethod: "paystack" },
+    defaultValues: { paymentMethod: "bank_transfer" },
   });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
 
   const submit = handleSubmit(async (values) => {
     setSubmissionError(null);
-    const response = await fetch(
-      paymentMethod === "cash" ? "/api/bookings/cash" : "/api/payments/paystack/initialize",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          spaceSlug: space.slug,
-          date: selection.date,
-          time: selection.time,
-          durationHours: selection.duration,
-          pricingPeriod: selection.pricingPeriod,
-          ...values,
-        }),
-      },
-    );
+    const endpoint =
+      paymentMethod === "cash" ? "/api/bookings/cash" : "/api/bookings/bank-transfer";
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        spaceSlug: space.slug,
+        date: selection.date,
+        time: selection.time,
+        durationHours: selection.duration,
+        pricingPeriod: selection.pricingPeriod,
+        ...values,
+      }),
+    });
     const result = await response.json();
     if (!response.ok) {
       setSubmissionError(result.error ?? "Unable to create the booking. Please try again.");
       return;
     }
-    const destination = paymentMethod === "cash" ? result.slipUrl : result.authorizationUrl;
+    const destination = paymentMethod === "cash" ? result.slipUrl : result.paymentUrl;
     if (!destination) {
       setSubmissionError("The booking was created but the next page was unavailable.");
       return;
@@ -157,19 +155,19 @@ export function CheckoutForm({
           <legend className="px-2 text-lg font-semibold">Payment method</legend>
           <div className="mt-2 grid gap-4 sm:grid-cols-2">
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${paymentMethod === "paystack" ? "border-brand-yellow bg-brand-yellow/10" : "border-brand-brown/15"}`}
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${paymentMethod === "bank_transfer" ? "border-brand-yellow bg-brand-yellow/10" : "border-brand-brown/15"}`}
             >
               <input
                 type="radio"
-                value="paystack"
+                value="bank_transfer"
                 {...register("paymentMethod")}
                 className="accent-brand-yellow mt-1"
               />
-              <CreditCard className="size-5 shrink-0" />
+              <Building2 className="size-5 shrink-0" />
               <span>
-                <span className="block text-sm font-semibold">Online payment</span>
+                <span className="block text-sm font-semibold">Online payment — bank transfer</span>
                 <span className="text-brand-brown/55 mt-1 block text-xs leading-5">
-                  Pay securely with Paystack. Confirmation is automatic.
+                  View the company account details and transfer the exact booking amount.
                 </span>
               </span>
             </label>
@@ -196,8 +194,8 @@ export function CheckoutForm({
         <div className="bg-brand-yellow/10 text-brand-brown/65 mt-6 flex items-start gap-3 rounded-xl p-4 text-xs leading-5">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#9b7900]" />
           <p>
-            Your information is used only to manage this booking. Online payment details are handled
-            securely by Paystack and are never stored on our servers.
+            Your information is used only to manage this booking. Bank transfers remain pending
+            until an administrator verifies receipt.
           </p>
         </div>
       </div>
@@ -253,18 +251,13 @@ export function CheckoutForm({
               ? "Creating booking..."
               : paymentMethod === "cash"
                 ? "Reserve and pay cash"
-                : "Pay securely with Paystack"}{" "}
-            {paymentMethod === "cash" ? <Banknote /> : <LockKeyhole />}
+                : "Continue to bank details"}{" "}
+            {paymentMethod === "cash" ? <Banknote /> : <Building2 />}
           </Button>
           <div className="text-brand-brown/45 mt-5 flex items-center justify-center gap-2 text-center text-[11px]">
-            {paymentMethod === "cash" ? (
-              "Cash bookings require administrator confirmation"
-            ) : (
-              <>
-                <LockKeyhole className="size-3" />
-                Encrypted and secured by Paystack
-              </>
-            )}
+            {paymentMethod === "cash"
+              ? "Cash bookings require administrator confirmation"
+              : "Bank transfers require administrator confirmation"}
           </div>
           <p className="text-brand-brown/40 mt-3 text-center text-[10px] leading-4">
             By continuing, you agree to our{" "}

@@ -21,6 +21,14 @@
 /.codex/
 /.claude/
 
+# Private project planning and architecture documents
+/IMPLEMENTATION_PLAN.md
+/PROJECT_STRUCTURE.md
+/SUPABASE_BACKEND_SCHEMA.md
+/APP_FLOW.md
+/PRD.md
+/TRD.md
+
 # Supabase local state (keep migrations, seed.sql, and config.toml)
 /supabase/.temp/
 /supabase/.branches/

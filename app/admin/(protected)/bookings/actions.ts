@@ -24,22 +24,30 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
       .eq("booking_reference", parsed.data)
       .single();
     if (lookupError) return { ok: false, message: lookupError.message };
-    if (booking.payment_method !== "cash" || booking.status !== "pending_confirmation")
-      return { ok: false, message: "Only pending cash bookings can be confirmed manually." };
+    const manualPaymentMethods = ["cash", "bank_transfer"];
+    if (
+      !manualPaymentMethods.includes(booking.payment_method) ||
+      booking.status !== "pending_confirmation"
+    )
+      return { ok: false, message: "Only pending manual payments can be confirmed." };
     const payment = booking.payments?.[0];
-    if (!payment) return { ok: false, message: "Cash payment record was not found." };
+    if (!payment) return { ok: false, message: "Payment record was not found." };
     if (payment.status !== "pending") {
-      return { ok: false, message: "This cash payment is no longer pending." };
+      return { ok: false, message: "This payment is no longer pending." };
     }
     const { data: updatedPayment, error: paymentError } = await supabase
       .from("payments")
-      .update({ status: "success", paid_at: new Date().toISOString(), payment_method: "cash" })
+      .update({
+        status: "success",
+        paid_at: new Date().toISOString(),
+        payment_method: booking.payment_method,
+      })
       .eq("id", payment.id)
       .eq("status", "pending")
       .select("id")
       .maybeSingle();
     if (paymentError) return { ok: false, message: paymentError.message };
-    if (!updatedPayment) return { ok: false, message: "This cash payment is no longer pending." };
+    if (!updatedPayment) return { ok: false, message: "This payment is no longer pending." };
     paidBookingId = booking.id;
   }
   const changes =
@@ -62,13 +70,11 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
   return {
     ok: true,
     message:
-      status === "confirmed"
-        ? "Cash payment recorded and booking confirmed."
-        : "Booking cancelled.",
+      status === "confirmed" ? "Payment recorded and booking confirmed." : "Booking cancelled.",
   };
 }
 
-export async function markCashPaymentPaid(reference: string) {
+export async function markManualPaymentPaid(reference: string) {
   return updateBookingStatus(reference, "confirmed");
 }
 

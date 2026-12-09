@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Banknote, LoaderCircle } from "lucide-react";
 
-import { markCashPaymentPaid } from "@/app/admin/(protected)/bookings/actions";
+import { markManualPaymentPaid } from "@/app/admin/(protected)/bookings/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,17 +17,19 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-interface MarkCashPaidButtonProps {
+interface MarkManualPaymentPaidButtonProps {
   bookingReference: string;
   customerName: string;
   amountLabel: string;
+  paymentLabel: string;
 }
 
-export function MarkCashPaidButton({
+export function MarkManualPaymentPaidButton({
   bookingReference,
   customerName,
   amountLabel,
-}: MarkCashPaidButtonProps) {
+  paymentLabel,
+}: MarkManualPaymentPaidButtonProps) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -36,7 +38,7 @@ export function MarkCashPaidButton({
   function markAsPaid() {
     setMessage(null);
     startTransition(async () => {
-      const result = await markCashPaymentPaid(bookingReference);
+      const result = await markManualPaymentPaid(bookingReference);
 
       if (!result.ok) {
         setMessage(result.message);
@@ -74,16 +76,17 @@ export function MarkCashPaidButton({
             <div className="bg-brand-yellow/20 mb-3 grid size-12 place-items-center rounded-full text-[#806300]">
               <Banknote className="size-6" aria-hidden="true" />
             </div>
-            <DialogTitle className="text-2xl tracking-[-0.03em]">Record cash payment?</DialogTitle>
+            <DialogTitle className="text-2xl tracking-[-0.03em]">Confirm payment?</DialogTitle>
             <DialogDescription className="text-brand-brown/60 pt-1 leading-6">
               Confirm that <strong className="text-brand-black">{customerName}</strong> has paid{" "}
-              <strong className="text-brand-black">{amountLabel}</strong> in cash for booking{" "}
-              {bookingReference}.
+              <strong className="text-brand-black">{amountLabel}</strong> by {paymentLabel} for
+              booking {bookingReference}.
             </DialogDescription>
           </DialogHeader>
 
           <div className="bg-brand-cream mt-5 rounded-xl p-4 text-xs leading-5">
-            This records the payment time, marks the transaction as paid, and confirms the booking.
+            Verify the payment in the company account or inspect the customer’s proof of payment
+            before continuing. This will mark the transaction as paid and confirm the booking.
           </div>
 
           {message ? (

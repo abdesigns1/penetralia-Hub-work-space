@@ -1,11 +1,36 @@
 "use server";
+
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
-export async function saveSettings(formData: FormData) {
+
+import { requireAdmin } from "@/lib/auth/require-admin";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export interface SettingsActionState {
+  ok: boolean | null;
+  message: string;
+  section: string | null;
+}
+
+export async function saveSettings(
+  _previousState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  await requireAdmin();
+
   const section = String(formData.get("section"));
-  const supabase = await createClient();
+  try {
+    return await persistSettings(section, formData);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown server error";
+    return { ok: false, message: `Unable to save settings: ${message}`, section };
+  }
+}
+
+async function persistSettings(section: string, formData: FormData): Promise<SettingsActionState> {
+  const supabase = createAdminClient();
   let values: Record<string, unknown>;
-  if (section === "business")
+
+  if (section === "business") {
     values = {
       business_name: String(formData.get("business_name") ?? "").trim(),
       support_email: String(formData.get("support_email") ?? "").trim(),
@@ -13,7 +38,7 @@ export async function saveSettings(formData: FormData) {
       address: String(formData.get("address") ?? "").trim(),
       timezone: "Africa/Lagos",
     };
-  else if (section === "booking")
+  } else if (section === "booking") {
     values = {
       minimum_booking_hours: Number(formData.get("minimum_booking_hours")),
       turnover_buffer_minutes: Number(formData.get("turnover_buffer_minutes")),
@@ -21,17 +46,42 @@ export async function saveSettings(formData: FormData) {
       maximum_advance_days: Number(formData.get("maximum_advance_days")),
       cancellation_policy: String(formData.get("cancellation_policy") ?? "").trim(),
     };
-  else if (section === "payments")
+  } else if (section === "payments") {
+    const bankName = String(formData.get("bank_name") ?? "").trim();
+    const accountName = String(formData.get("bank_account_name") ?? "").trim();
+    const accountNumber = String(formData.get("bank_account_number") ?? "").trim();
+    const instructions = String(formData.get("bank_transfer_instructions") ?? "").trim();
+    const taxRate = Number(formData.get("tax_rate"));
+
+    if (!bankName || !accountName || !accountNumber || !instructions) {
+      return {
+        ok: false,
+        message: "Complete all bank-transfer fields before saving.",
+        section,
+      };
+    }
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
+      return { ok: false, message: "Enter a tax rate between 0 and 100.", section };
+    }
+
     values = {
-      statement_descriptor: String(formData.get("statement_descriptor") ?? "").trim(),
-      tax_rate: Number(formData.get("tax_rate")),
+      bank_name: bankName,
+      bank_account_name: accountName,
+      bank_account_number: accountNumber,
+      bank_transfer_instructions: instructions,
+      tax_rate: taxRate,
     };
-  else if (section === "notifications") {
-    const { data } = await supabase
+  } else if (section === "notifications") {
+    const { data, error } = await supabase
       .from("platform_settings")
       .select("preferences")
       .eq("id", true)
       .single();
+
+    if (error) {
+      return { ok: false, message: `Unable to load settings: ${error.message}`, section };
+    }
+
     values = {
       preferences: {
         ...((data?.preferences as Record<string, boolean>) ?? {}),
@@ -42,8 +92,20 @@ export async function saveSettings(formData: FormData) {
         daily_summary: formData.get("daily_summary") === "on",
       },
     };
-  } else return;
-  const { error } = await supabase.from("platform_settings").update(values).eq("id", true);
-  if (error) throw new Error(`Unable to save settings: ${error.message}`);
+  } else {
+    return { ok: false, message: "Select a valid settings section.", section };
+  }
+
+  const { data, error } = await supabase
+    .from("platform_settings")
+    .update(values)
+    .eq("id", true)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { ok: false, message: `Unable to save settings: ${error.message}`, section };
+  if (!data) return { ok: false, message: "The settings record could not be found.", section };
+
   revalidatePath("/admin/settings");
+  return { ok: true, message: "Settings saved successfully.", section };
 }

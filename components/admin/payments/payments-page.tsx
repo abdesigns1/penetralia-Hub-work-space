@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 import { formatNaira, type AdminBooking, type PaymentStatus } from "../bookings/booking-data";
 import { PaymentStatusBadge } from "../bookings/booking-status";
-import { MarkCashPaidButton } from "./mark-cash-paid-button";
+import { MarkManualPaymentPaidButton } from "./mark-manual-payment-paid-button";
 
 export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
   const [query, setQuery] = useState("");
@@ -90,7 +90,7 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
     <main className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8">
       <AdminPageHeader
         title="Payments"
-        description="Track Paystack and cash transactions, payment statuses, refunds, and revenue."
+        description="Track bank transfers, cash payments, payment statuses, refunds, and revenue."
         actions={
           <Button variant="outline" className="bg-white" onClick={exportPayments}>
             <Download /> Export Payments
@@ -161,7 +161,7 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
                   <td className="px-6 py-5">
                     <p className="font-medium">{booking.payment.reference ?? "Not generated"}</p>
                     <p className="text-brand-brown/45 mt-1 text-xs">
-                      {booking.payment.bookingMethod === "cash" ? "Cash" : "Paystack"}
+                      {paymentMethodLabel(booking.payment.bookingMethod)}
                     </p>
                   </td>
                   <td className="px-6 py-5">
@@ -178,13 +178,14 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
                   </td>
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-2">
-                      {booking.payment.bookingMethod === "cash" &&
+                      {["cash", "bank_transfer"].includes(booking.payment.bookingMethod) &&
                       booking.payment.status === "pending" &&
                       booking.status === "pending_confirmation" ? (
-                        <MarkCashPaidButton
+                        <MarkManualPaymentPaidButton
                           bookingReference={booking.id}
                           customerName={booking.customer.fullName}
                           amountLabel={formatNaira(booking.amount)}
+                          paymentLabel={paymentMethodLabel(booking.payment.bookingMethod)}
                         />
                       ) : null}
                       <Button asChild variant="outline" size="sm" className="bg-white text-xs">
@@ -199,7 +200,7 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
                   <td colSpan={7} className="px-6 py-14 text-center">
                     <p className="font-semibold">No payment records yet</p>
                     <p className="text-brand-brown/45 mt-2 text-xs">
-                      Paystack and cash transactions will appear here after a customer books.
+                      Bank transfer and cash transactions will appear here after a customer books.
                     </p>
                   </td>
                 </tr>
@@ -213,4 +214,10 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
       </section>
     </main>
   );
+}
+
+function paymentMethodLabel(method: AdminBooking["payment"]["bookingMethod"]) {
+  if (method === "cash") return "Cash";
+  if (method === "bank_transfer") return "Bank transfer";
+  return "Paystack";
 }

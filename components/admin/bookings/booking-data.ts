@@ -12,7 +12,7 @@ export interface AdminBooking {
     reference?: string;
     paidAt?: string;
     method?: string;
-    bookingMethod: "cash" | "paystack";
+    bookingMethod: "cash" | "paystack" | "bank_transfer";
   };
   status: BookingStatus;
   purpose?: string;

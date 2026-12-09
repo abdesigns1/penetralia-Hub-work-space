@@ -1,7 +1,16 @@
 "use client";
-import { useState } from "react";
-import { BellRing, Building2, CalendarCog, CreditCard, Save, ShieldCheck } from "lucide-react";
-import { saveSettings } from "@/app/admin/(protected)/settings/actions";
+
+import { useActionState, useState } from "react";
+import {
+  BellRing,
+  Building2,
+  CalendarCog,
+  CreditCard,
+  LoaderCircle,
+  Save,
+  ShieldCheck,
+} from "lucide-react";
+import { saveSettings, type SettingsActionState } from "@/app/admin/(protected)/settings/actions";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
 import type { PlatformSettings } from "@/lib/admin-settings";
@@ -15,8 +24,17 @@ const sections = [
 type Section = (typeof sections)[number][0];
 const input =
   "border-brand-brown/20 h-11 w-full rounded-md border bg-white px-3 text-sm outline-none focus:border-brand-yellow";
+const initialSettingsActionState: SettingsActionState = {
+  ok: null,
+  message: "",
+  section: null,
+};
+
 export function SettingsPage({ settings }: { settings: PlatformSettings }) {
   const [section, setSection] = useState<Section>("business");
+  const [saveState, formAction, pending] = useActionState(saveSettings, initialSettingsActionState);
+  const visibleSaveState = saveState.section === section ? saveState : initialSettingsActionState;
+
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 py-8 sm:px-8">
       <AdminPageHeader
@@ -38,7 +56,7 @@ export function SettingsPage({ settings }: { settings: PlatformSettings }) {
           ))}
         </nav>
         <form
-          action={saveSettings}
+          action={formAction}
           className="border-brand-brown/10 rounded-2xl border bg-white shadow-sm"
         >
           <input type="hidden" name="section" value={section} />
@@ -125,16 +143,34 @@ export function SettingsPage({ settings }: { settings: PlatformSettings }) {
             {section === "payments" && (
               <>
                 <Field label="Payment Provider">
-                  <input className={input} value="Paystack" readOnly />
+                  <input className={input} value="Manual bank transfer" readOnly />
                 </Field>
                 <Field label="Currency">
                   <input className={input} value="NGN — Nigerian Naira" readOnly />
                 </Field>
-                <Field label="Statement Descriptor">
+                <Field label="Bank Name">
                   <input
-                    name="statement_descriptor"
+                    name="bank_name"
+                    required
                     className={input}
-                    defaultValue={settings.statement_descriptor}
+                    defaultValue={settings.bank_name}
+                  />
+                </Field>
+                <Field label="Account Name">
+                  <input
+                    name="bank_account_name"
+                    required
+                    className={input}
+                    defaultValue={settings.bank_account_name}
+                  />
+                </Field>
+                <Field label="Account Number">
+                  <input
+                    name="bank_account_number"
+                    required
+                    inputMode="numeric"
+                    className={input}
+                    defaultValue={settings.bank_account_number}
                   />
                 </Field>
                 <NumberField
@@ -143,6 +179,16 @@ export function SettingsPage({ settings }: { settings: PlatformSettings }) {
                   value={settings.tax_rate}
                   unit="%"
                 />
+                <div className="sm:col-span-2">
+                  <Field label="Transfer Instructions">
+                    <textarea
+                      name="bank_transfer_instructions"
+                      required
+                      className={`${input} min-h-28 py-3`}
+                      defaultValue={settings.bank_transfer_instructions}
+                    />
+                  </Field>
+                </div>
               </>
             )}
             {section === "notifications" && (
@@ -182,12 +228,29 @@ export function SettingsPage({ settings }: { settings: PlatformSettings }) {
                 </p>
               </div>
             )}
+            {visibleSaveState.message ? (
+              <p
+                className={`rounded-lg border px-4 py-3 text-sm sm:col-span-2 ${
+                  visibleSaveState.ok
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-red-200 bg-red-50 text-red-700"
+                }`}
+                role={visibleSaveState.ok ? "status" : "alert"}
+                aria-live="polite"
+              >
+                {visibleSaveState.message}
+              </p>
+            ) : null}
           </div>
           {section !== "security" && (
             <footer className="border-brand-brown/10 flex justify-end border-t px-7 py-4">
-              <Button className="bg-brand-yellow text-brand-black hover:bg-[#dfb20e]" type="submit">
-                <Save />
-                Save Changes
+              <Button
+                className="bg-brand-yellow text-brand-black hover:bg-[#dfb20e]"
+                type="submit"
+                disabled={pending}
+              >
+                {pending ? <LoaderCircle className="animate-spin" /> : <Save />}
+                {pending ? "Saving…" : "Save Changes"}
               </Button>
             </footer>
           )}

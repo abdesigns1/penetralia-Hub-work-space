@@ -8,7 +8,7 @@ import { getPublishedSpace } from "@/lib/spaces";
 
 export const metadata: Metadata = {
   title: "Checkout — Penetralia Hub",
-  description: "Complete your Penetralia Hub space booking securely with Paystack.",
+  description: "Complete your Penetralia Hub space booking and receive payment instructions.",
 };
 
 export default async function BookSpacePage({

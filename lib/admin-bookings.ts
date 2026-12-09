@@ -18,7 +18,7 @@ interface BookingRow {
   amount: number | string;
   status: BookingStatus;
   created_at: string;
-  payment_method: "cash" | "paystack";
+  payment_method: "cash" | "paystack" | "bank_transfer";
   spaces: { name: string; category: string; location: string };
   payments: Array<{
     provider_reference: string;

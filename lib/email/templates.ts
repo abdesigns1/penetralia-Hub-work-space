@@ -9,8 +9,15 @@ export interface BookingEmailDetails {
   endsAt: string;
   amount: number;
   currency: string;
-  paymentMethod: "cash" | "paystack";
+  paymentMethod: "cash" | "paystack" | "bank_transfer";
   pricingPeriod?: string;
+}
+
+export interface BankDetailsForEmail {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  instructions: string;
 }
 
 export function cashBookingReceivedEmail(booking: BookingEmailDetails) {
@@ -26,8 +33,35 @@ export function cashBookingReceivedEmail(booking: BookingEmailDetails) {
   });
 }
 
+export function bankTransferBookingReceivedEmail(
+  booking: BookingEmailDetails,
+  bank: BankDetailsForEmail,
+) {
+  return emailDocument({
+    preheader: `Transfer details for booking ${booking.reference}.`,
+    eyebrow: "Booking received",
+    title: `Complete your transfer, ${escapeHtml(firstName(booking.customerName))}.`,
+    body: `
+      <p>Your selected time has been reserved and is awaiting payment confirmation. Transfer the exact amount using your booking reference as the narration.</p>
+      ${bookingSummary(booking)}
+      ${factTable([
+        ["Bank", bank.bankName],
+        ["Account name", bank.accountName],
+        ["Account number", bank.accountNumber],
+        ["Transfer narration", booking.reference],
+      ])}
+      ${notice(bank.instructions || "Keep your transfer receipt and bring it with your booking slip as proof of payment.")}
+    `,
+  });
+}
+
 export function bookingConfirmedEmail(booking: BookingEmailDetails) {
-  const paymentLabel = booking.paymentMethod === "cash" ? "Cash payment" : "Paystack payment";
+  const paymentLabel =
+    booking.paymentMethod === "cash"
+      ? "Cash payment"
+      : booking.paymentMethod === "bank_transfer"
+        ? "Bank transfer"
+        : "Paystack payment";
   return emailDocument({
     preheader: `Your booking for ${booking.spaceName} is confirmed.`,
     eyebrow: "Booking confirmed",
@@ -73,7 +107,7 @@ export function bookingCompletedEmail(booking: BookingEmailDetails) {
 
 export function adminBookingEmail(
   booking: BookingEmailDetails,
-  options: { paymentStatus: "Pending cash payment" | "Paid" },
+  options: { paymentStatus: "Pending cash payment" | "Pending bank transfer" | "Paid" },
 ) {
   return emailDocument({
     preheader: `New booking ${booking.reference} for ${booking.spaceName}.`,

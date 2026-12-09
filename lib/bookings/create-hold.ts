@@ -16,7 +16,7 @@ export interface HoldInput {
   company?: string;
   purpose?: string;
   notes?: string;
-  paymentMethod?: "paystack" | "cash";
+  paymentMethod?: "paystack" | "cash" | "bank_transfer";
 }
 
 export async function createBookingHold(input: HoldInput) {
@@ -75,6 +75,7 @@ export async function createBookingHold(input: HoldInput) {
   const amount = Number(rate.amount);
   const reference = createReference();
   const paymentMethod = input.paymentMethod ?? "paystack";
+  const requiresManualConfirmation = ["cash", "bank_transfer"].includes(paymentMethod);
 
   await supabase
     .from("bookings")
@@ -100,10 +101,11 @@ export async function createBookingHold(input: HoldInput) {
       pricing_option_id: rate.id,
       amount,
       currency: "NGN",
-      status: paymentMethod === "cash" ? "pending_confirmation" : "pending_payment",
+      status: requiresManualConfirmation ? "pending_confirmation" : "pending_payment",
       payment_method: paymentMethod,
-      hold_expires_at:
-        paymentMethod === "cash" ? null : new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      hold_expires_at: requiresManualConfirmation
+        ? null
+        : new Date(Date.now() + 15 * 60 * 1000).toISOString(),
     })
     .select("id, booking_reference, amount, currency, customer_email")
     .single();

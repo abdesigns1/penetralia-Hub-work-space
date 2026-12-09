@@ -53,7 +53,7 @@ export function AvailabilityPage({
           <div>
             <h2 className="font-semibold">Active reservations</h2>
             <p className="text-brand-brown/45 mt-1 text-xs">
-              Online payment holds, pending cash reservations, and confirmed bookings.
+              Pending manual payments and confirmed bookings that currently reserve a space.
             </p>
           </div>
           <select

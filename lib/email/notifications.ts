@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "./client";
 import {
   adminBookingEmail,
+  bankTransferBookingReceivedEmail,
   bookingCancelledEmail,
   bookingCompletedEmail,
   bookingConfirmedEmail,
@@ -20,7 +21,7 @@ interface BookingNotificationRow {
   ends_at: string;
   amount: number | string;
   currency: string;
-  payment_method: "cash" | "paystack";
+  payment_method: "cash" | "paystack" | "bank_transfer";
   pricing_period: string | null;
   spaces: { name: string; location: string };
 }
@@ -28,6 +29,10 @@ interface BookingNotificationRow {
 interface NotificationSettings {
   business_name: string;
   support_email: string;
+  bank_name: string;
+  bank_account_name: string;
+  bank_account_number: string;
+  bank_transfer_instructions: string;
   preferences: Record<string, boolean>;
 }
 
@@ -51,6 +56,38 @@ export async function notifyCashBookingCreated(bookingId: string) {
             html: adminBookingEmail(details, { paymentStatus: "Pending cash payment" }),
             replyTo: booking.customer_email,
             tag: "cash-booking-admin",
+          })
+        : Promise.resolve({ sent: false as const }),
+    ]);
+  });
+}
+
+export async function notifyBankTransferBookingCreated(bookingId: string) {
+  await safelyNotify("bank-transfer-booking-created", async () => {
+    const { booking, settings } = await loadNotificationContext("id", bookingId);
+    const details = mapBooking(booking);
+    const bank = {
+      bankName: settings.bank_name,
+      accountName: settings.bank_account_name,
+      accountNumber: settings.bank_account_number,
+      instructions: settings.bank_transfer_instructions,
+    };
+
+    await Promise.all([
+      sendEmail({
+        to: booking.customer_email,
+        subject: `Bank transfer details — ${booking.booking_reference}`,
+        html: bankTransferBookingReceivedEmail(details, bank),
+        replyTo: settings.support_email,
+        tag: "bank-transfer-customer",
+      }),
+      settings.preferences.notify_new_booking
+        ? sendEmail({
+            to: settings.support_email,
+            subject: `New bank transfer booking — ${booking.booking_reference}`,
+            html: adminBookingEmail(details, { paymentStatus: "Pending bank transfer" }),
+            replyTo: booking.customer_email,
+            tag: "bank-transfer-admin",
           })
         : Promise.resolve({ sent: false as const }),
     ]);
@@ -128,7 +165,9 @@ async function loadNotificationContext(field: "id" | "booking_reference", value:
       .single(),
     supabase
       .from("platform_settings")
-      .select("business_name, support_email, preferences")
+      .select(
+        "business_name, support_email, bank_name, bank_account_name, bank_account_number, bank_transfer_instructions, preferences",
+      )
       .eq("id", true)
       .single(),
   ]);

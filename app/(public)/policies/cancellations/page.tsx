@@ -41,10 +41,10 @@ export default function CancellationPolicyPage() {
             before the change is confirmed.
           </PolicySection>
           <PolicySection icon={CreditCard} title="Refund processing">
-            Approved refunds are returned to the original payment method through Paystack.
-            Processing times depend on the customer’s bank or card provider. Paystack or banking
-            charges that cannot be recovered may be excluded where permitted and clearly
-            communicated before the refund is approved.
+            Approved refunds are returned by bank transfer or through another payment method agreed
+            with the customer. Processing times depend on the receiving bank. Banking charges that
+            cannot be recovered may be excluded where permitted and clearly communicated before the
+            refund is approved.
           </PolicySection>
           <PolicySection icon={CalendarClock} title="Late arrival and no-shows">
             Booking time begins at the confirmed start time. Late arrival does not extend the

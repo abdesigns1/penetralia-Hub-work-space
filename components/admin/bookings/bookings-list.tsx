@@ -215,7 +215,7 @@ export function BookingsList({ bookings }: { bookings: AdminBooking[] }) {
               <option value="all">Booking Status</option>
               <option value="confirmed">Confirmed</option>
               <option value="pending_payment">Pending Payment</option>
-              <option value="pending_confirmation">Awaiting Cash Confirmation</option>
+              <option value="pending_confirmation">Awaiting Payment Confirmation</option>
               <option value="cancelled">Cancelled</option>
               <option value="completed">Completed</option>
               <option value="expired">Expired</option>

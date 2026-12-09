@@ -9,7 +9,7 @@ const bookingStatusConfig: Record<BookingStatus, { label: string; className: str
     className: "border-amber-200 bg-amber-50 text-amber-700",
   },
   pending_confirmation: {
-    label: "Awaiting Cash Confirmation",
+    label: "Awaiting Payment Confirmation",
     className: "border-amber-200 bg-amber-50 text-amber-700",
   },
   cancelled: { label: "Cancelled", className: "border-red-200 bg-red-50 text-red-700" },

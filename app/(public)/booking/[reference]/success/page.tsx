@@ -22,6 +22,8 @@ export default async function BookingSuccessPage({
     .maybeSingle();
   if (!booking) notFound();
   const cash = booking.payment_method === "cash";
+  const bankTransfer = booking.payment_method === "bank_transfer";
+  const manualPayment = cash || bankTransfer;
   const confirmed = booking.status === "confirmed";
   const space = booking.spaces as unknown as { name: string; location: string };
   const payment = (booking.payments as Array<{ status: string; paid_at: string | null }>)[0];
@@ -41,11 +43,11 @@ export default async function BookingSuccessPage({
             {confirmed ? "Booking confirmed" : "Booking received"}
           </p>
           <h1 className="mt-4 text-4xl font-semibold">
-            {confirmed ? "Your space is booked." : "Awaiting cash confirmation."}
+            {confirmed ? "Your space is booked." : "Payment pending confirmation."}
           </h1>
           <p className="text-brand-brown/60 mx-auto mt-5 max-w-xl leading-7">
-            {cash && !confirmed
-              ? "Your time has been reserved. An administrator will confirm the booking after receiving your cash payment."
+            {manualPayment && !confirmed
+              ? `Your time has been reserved. An administrator will confirm the booking after verifying your ${bankTransfer ? "bank transfer" : "cash payment"}.`
               : "Your online payment was verified and the booking was confirmed automatically."}
           </p>
         </div>
@@ -62,6 +64,15 @@ export default async function BookingSuccessPage({
               Reference: <strong>{booking.booking_reference}</strong>
             </p>
           </header>
+          {!confirmed ? (
+            <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              <strong className="block">Pending confirmation</strong>
+              <span className="mt-1 block">
+                This slip is not proof of payment. Bring this slip and your proof of payment so The
+                Penetralia Hub team can verify and confirm your booking.
+              </span>
+            </div>
+          ) : null}
           <dl className="mt-6 grid gap-5 sm:grid-cols-2">
             <Fact label="Customer" value={booking.customer_name} />
             <Fact label="Email" value={booking.customer_email} />
@@ -74,7 +85,10 @@ export default async function BookingSuccessPage({
               value={`${booking.duration_minutes / 60} hour${booking.duration_minutes === 60 ? "" : "s"}`}
             />
             <Fact label="Total" value={formatMoney(Number(booking.amount))} />
-            <Fact label="Payment method" value={cash ? "Cash" : "Online — Paystack"} />
+            <Fact
+              label="Payment method"
+              value={cash ? "Cash" : bankTransfer ? "Bank transfer" : "Online — Paystack"}
+            />
             <Fact
               label="Payment status"
               value={payment?.status === "success" ? "Paid" : "Pending"}
@@ -86,7 +100,9 @@ export default async function BookingSuccessPage({
             {payment?.paid_at ? <Fact label="Paid at" value={formatDate(payment.paid_at)} /> : null}
           </dl>
           <p className="text-brand-brown/45 mt-7 border-t pt-4 text-xs">
-            Present this slip and booking reference when arriving at The Penetralia Hub.
+            {confirmed
+              ? "Present this slip and booking reference when arriving at The Penetralia Hub."
+              : "Bring this slip together with your proof of payment for verification and confirmation."}
           </p>
         </article>
         <BookingSlipActions reference={booking.booking_reference} />

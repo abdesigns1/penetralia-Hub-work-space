@@ -13,6 +13,10 @@ export interface PlatformSettings {
   cancellation_policy: string;
   statement_descriptor: string;
   tax_rate: number;
+  bank_name: string;
+  bank_account_name: string;
+  bank_account_number: string;
+  bank_transfer_instructions: string;
   preferences: Record<string, boolean>;
 }
 export async function getPlatformSettings(): Promise<PlatformSettings> {

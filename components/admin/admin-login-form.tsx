@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 
 import { login, type LoginState } from "@/app/admin/login/actions";
@@ -27,8 +26,8 @@ export function AdminLoginForm() {
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
-            defaultValue="penetraliahub01@gmail.com"
+            autoComplete="username"
+            placeholder="Enter your email address"
             className="border-brand-brown/15 bg-brand-cream h-13 rounded-xl pl-11"
             aria-invalid={Boolean(state.errors?.email)}
           />
@@ -62,7 +61,7 @@ export function AdminLoginForm() {
         <FieldError messages={state.errors?.password} />
       </div>
 
-      <div className="flex items-center justify-between gap-4 text-sm">
+      <div className="flex items-center text-sm">
         <label className="text-brand-brown/65 flex items-center gap-2">
           <input
             type="checkbox"
@@ -71,12 +70,6 @@ export function AdminLoginForm() {
           />
           Remember me
         </label>
-        <Link
-          href="mailto:penetraliahub01@gmail.com?subject=Admin%20password%20assistance"
-          className="font-medium transition hover:text-[#9b7900]"
-        >
-          Forgot password?
-        </Link>
       </div>
 
       {state.message ? (

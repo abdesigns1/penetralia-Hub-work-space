@@ -77,7 +77,14 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
     });
   }
 
-  const canApprove = status === "pending_confirmation" && booking.payment.bookingMethod === "cash";
+  const manualPayment = ["cash", "bank_transfer"].includes(booking.payment.bookingMethod);
+  const paymentLabel =
+    booking.payment.bookingMethod === "cash"
+      ? "Cash"
+      : booking.payment.bookingMethod === "bank_transfer"
+        ? "Bank transfer"
+        : "Paystack";
+  const canApprove = status === "pending_confirmation" && manualPayment;
   const canCancel = !["cancelled", "completed", "expired"].includes(status);
   const canCheckout = status === "confirmed";
 
@@ -127,7 +134,7 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
               onClick={approveBooking}
               disabled={pending}
             >
-              <CheckCircle2 /> Mark Cash as Paid
+              <CheckCircle2 /> Mark Payment as Paid
             </Button>
           ) : null}
         </div>
@@ -219,14 +226,7 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                   label="Reference"
                   value={booking.payment.reference ?? "Not generated"}
                 />
-                <PaymentFact
-                  label="Payment method"
-                  value={
-                    booking.payment.bookingMethod === "cash"
-                      ? "Cash"
-                      : (booking.payment.method ?? "Paystack")
-                  }
-                />
+                <PaymentFact label="Payment method" value={paymentLabel} />
                 <PaymentFact label="Paid at" value={booking.payment.paidAt ?? "Awaiting payment"} />
               </dl>
             </div>
@@ -254,7 +254,7 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                   onClick={approveBooking}
                   disabled={pending}
                 >
-                  <CheckCircle2 /> Mark Cash as Paid
+                  <CheckCircle2 /> Mark Payment as Paid
                 </Button>
               ) : null}
               {canCancel ? (

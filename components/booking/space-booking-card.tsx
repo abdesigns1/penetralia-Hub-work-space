@@ -171,7 +171,7 @@ function PricedSpaceBookingCard({
       <p className="text-brand-brown/45 mt-7 text-center text-[11px] leading-5">
         No account required
         <br />
-        Secured by Paystack
+        Payment confirmed by our team
       </p>
     </aside>
   );
