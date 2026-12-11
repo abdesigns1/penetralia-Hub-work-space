@@ -121,6 +121,19 @@ export function adminBookingEmail(
   });
 }
 
+export function paymentReceiptUploadedEmail(booking: BookingEmailDetails, adminBookingUrl: string) {
+  return emailDocument({
+    preheader: `A receipt was uploaded for booking ${booking.reference}.`,
+    eyebrow: "Receipt awaiting review",
+    title: "A payment receipt is ready to verify.",
+    body: `
+      <p>${escapeHtml(booking.customerName)} uploaded a bank-transfer receipt. Review the receipt and confirm that the payment reached the company account before marking the booking as paid.</p>
+      ${bookingSummary(booking)}
+      <p style="margin:24px 0 0"><a href="${escapeHtml(adminBookingUrl)}" style="display:inline-block;padding:13px 18px;border-radius:9px;background:#f8c515;color:#171512;text-decoration:none;font-weight:700">Review payment receipt</a></p>
+    `,
+  });
+}
+
 function bookingSummary(booking: BookingEmailDetails) {
   return factTable([
     ["Booking reference", booking.reference],

@@ -11,52 +11,54 @@ export default function CancellationPolicyPage() {
   return (
     <main className="bg-brand-cream min-h-dvh py-16 sm:py-24">
       <article className="mx-auto w-full max-w-3xl px-5 sm:px-8">
-        <Link
-          href="/"
-          className="text-brand-brown/55 hover:text-brand-black inline-flex items-center gap-2 text-xs font-semibold"
-        >
-          <ArrowLeft className="size-4" /> Back to The Penetralia Hub
-        </Link>
-        <p className="eyebrow text-brand-yellow mt-12">Booking policy</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">
-          Cancellation & Refund Policy
-        </h1>
-        <p className="text-brand-brown/60 mt-5 text-sm leading-7">
-          This policy explains how cancellations, rescheduling, no-shows, and refunds are handled
-          for bookings made with The Penetralia Hub. It applies unless a written agreement for a
-          specific booking states otherwise.
-        </p>
+        <div data-reveal>
+          <Link
+            href="/"
+            className="text-brand-brown/55 hover:text-brand-black inline-flex items-center gap-2 text-xs font-semibold"
+          >
+            <ArrowLeft className="size-4" /> Back to The Penetralia Hub
+          </Link>
+          <p className="eyebrow text-brand-yellow mt-12">Booking policy</p>
+          <h1 className="mt-4 text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">
+            Cancellation & Refund Policy
+          </h1>
+          <p className="text-brand-brown/60 mt-5 text-sm leading-7">
+            This policy explains how cancellations, rescheduling, no-shows, and refunds are handled
+            for bookings made with The Penetralia Hub. It applies unless a written agreement for a
+            specific booking states otherwise.
+          </p>
+        </div>
 
         <div className="mt-10 space-y-5">
-          <PolicySection icon={CalendarClock} title="Customer cancellations">
+          <PolicySection icon={CalendarClock} title="Customer cancellations" delay={0}>
             Cancellations received at least 24 hours before the scheduled start time are eligible
             for a full refund of the booking amount. Requests made less than 24 hours before the
             booking are reviewed individually and may be non-refundable where the space can no
             longer reasonably be rebooked.
           </PolicySection>
-          <PolicySection icon={CalendarClock} title="Rescheduling">
+          <PolicySection icon={CalendarClock} title="Rescheduling" delay={1}>
             A booking may be rescheduled once, subject to availability, when the request is received
             at least 24 hours before its scheduled start. Requests within 24 hours are subject to
             review. Any price difference for the replacement date, duration, or space must be paid
             before the change is confirmed.
           </PolicySection>
-          <PolicySection icon={CreditCard} title="Refund processing">
+          <PolicySection icon={CreditCard} title="Refund processing" delay={2}>
             Approved refunds are returned by bank transfer or through another payment method agreed
             with the customer. Processing times depend on the receiving bank. Banking charges that
             cannot be recovered may be excluded where permitted and clearly communicated before the
             refund is approved.
           </PolicySection>
-          <PolicySection icon={CalendarClock} title="Late arrival and no-shows">
+          <PolicySection icon={CalendarClock} title="Late arrival and no-shows" delay={0}>
             Booking time begins at the confirmed start time. Late arrival does not extend the
             reservation. A customer who does not arrive and has not cancelled is treated as a
             no-show, and the booking is non-refundable.
           </PolicySection>
-          <PolicySection icon={CreditCard} title="Cancellation by The Penetralia Hub">
+          <PolicySection icon={CreditCard} title="Cancellation by The Penetralia Hub" delay={1}>
             If we must cancel because a space is unavailable, unsafe, or affected by circumstances
             within our control, the customer may choose a full refund or move the booking to an
             available date or comparable space without a rescheduling charge.
           </PolicySection>
-          <PolicySection icon={Mail} title="How to request a cancellation">
+          <PolicySection icon={Mail} title="How to request a cancellation" delay={2}>
             Contact us at penetraliahub01@gmail.com with the booking reference, customer name, and
             reason for the request. A cancellation or refund is not complete until confirmation is
             sent by The Penetralia Hub.
@@ -76,13 +78,19 @@ function PolicySection({
   icon: Icon,
   title,
   children,
+  delay,
 }: {
   icon: typeof CalendarClock;
   title: string;
   children: React.ReactNode;
+  delay: number;
 }) {
   return (
-    <section className="border-brand-brown/10 rounded-2xl border bg-white p-6">
+    <section
+      data-reveal
+      data-reveal-delay={delay}
+      className="border-brand-brown/10 rounded-2xl border bg-white p-6"
+    >
       <div className="flex items-center gap-3">
         <span className="bg-brand-yellow/15 grid size-10 place-items-center rounded-full text-[#806300]">
           <Icon className="size-5" />

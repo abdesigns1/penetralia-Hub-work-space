@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { AdminBooking, PaymentStatus } from "@/components/admin/bookings/booking-data";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingStatus } from "@/types/booking";
 
@@ -26,16 +27,25 @@ interface BookingRow {
     paid_at: string | null;
     payment_method: string | null;
     created_at: string;
+    receipt_path: string | null;
+    receipt_original_name: string | null;
+    receipt_uploaded_at: string | null;
   }>;
 }
 
+type AdminBookingWithReceiptPath = AdminBooking & {
+  payment: AdminBooking["payment"] & { receiptPath?: string };
+};
+
 const selection = `booking_reference, customer_name, customer_email, customer_phone, customer_company,
   purpose, notes, starts_at, ends_at, duration_minutes, amount, status, created_at, payment_method,
-  spaces!inner(name, category, location), payments(provider_reference, status, paid_at, payment_method, created_at)`;
+  spaces!inner(name, category, location), payments(provider_reference, status, paid_at, payment_method, created_at,
+  receipt_path, receipt_original_name, receipt_uploaded_at)`;
 
 const paymentSelection = `booking_reference, customer_name, customer_email, customer_phone, customer_company,
   purpose, notes, starts_at, ends_at, duration_minutes, amount, status, created_at, payment_method,
-  spaces!inner(name, category, location), payments!inner(provider_reference, status, paid_at, payment_method, created_at)`;
+  spaces!inner(name, category, location), payments!inner(provider_reference, status, paid_at, payment_method, created_at,
+  receipt_path, receipt_original_name, receipt_uploaded_at)`;
 
 export async function getAdminBookings() {
   const supabase = await createClient();
@@ -44,7 +54,7 @@ export async function getAdminBookings() {
     .select(selection)
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Unable to load bookings: ${error.message}`);
-  return (data as unknown as BookingRow[]).map(mapBooking);
+  return (data as unknown as BookingRow[]).map((row) => stripReceiptPath(mapBooking(row)));
 }
 
 export async function getAdminBooking(reference: string) {
@@ -55,7 +65,7 @@ export async function getAdminBooking(reference: string) {
     .eq("booking_reference", reference)
     .maybeSingle();
   if (error) throw new Error(`Unable to load booking: ${error.message}`);
-  return data ? mapBooking(data as unknown as BookingRow) : null;
+  return data ? addReceiptUrl(mapBooking(data as unknown as BookingRow)) : null;
 }
 
 export async function getAdminPaymentBookings() {
@@ -63,12 +73,14 @@ export async function getAdminPaymentBookings() {
   const { data, error } = await supabase
     .from("bookings")
     .select(paymentSelection)
-    .order("created_at", { referencedTable: "payments", ascending: false });
+    .order("created_at", { ascending: false });
   if (error) throw new Error(`Unable to load payments: ${error.message}`);
-  return (data as unknown as BookingRow[]).map(mapBooking);
+  return Promise.all(
+    (data as unknown as BookingRow[]).map((row) => addReceiptUrl(mapBooking(row))),
+  );
 }
 
-function mapBooking(row: BookingRow): AdminBooking {
+function mapBooking(row: BookingRow): AdminBookingWithReceiptPath {
   const payment = [...(row.payments ?? [])].sort((a, b) =>
     b.created_at.localeCompare(a.created_at),
   )[0];
@@ -103,6 +115,11 @@ function mapBooking(row: BookingRow): AdminBooking {
       paidAt: payment?.paid_at ? formatDateTime(payment.paid_at) : undefined,
       method: payment?.payment_method ?? undefined,
       bookingMethod: row.payment_method,
+      receiptName: payment?.receipt_original_name ?? undefined,
+      receiptUploadedAt: payment?.receipt_uploaded_at
+        ? formatDateTime(payment.receipt_uploaded_at)
+        : undefined,
+      receiptPath: payment?.receipt_path ?? undefined,
     },
     status: row.status,
     purpose: row.purpose ?? undefined,
@@ -110,6 +127,29 @@ function mapBooking(row: BookingRow): AdminBooking {
     createdAt: formatDateTime(row.created_at),
     createdDate: formatLagosDate(row.created_at),
   };
+}
+
+async function addReceiptUrl(booking: AdminBookingWithReceiptPath): Promise<AdminBooking> {
+  const receiptPath = booking.payment.receiptPath;
+  if (!receiptPath) return stripReceiptPath(booking);
+
+  const { data, error } = await createAdminClient()
+    .storage.from("payment-receipts")
+    .createSignedUrl(receiptPath, 10 * 60);
+  if (error) return stripReceiptPath(booking);
+
+  const cleanBooking = stripReceiptPath(booking);
+
+  return {
+    ...cleanBooking,
+    payment: { ...cleanBooking.payment, receiptUrl: data.signedUrl },
+  };
+}
+
+function stripReceiptPath(booking: AdminBookingWithReceiptPath): AdminBooking {
+  const payment = { ...booking.payment };
+  delete payment.receiptPath;
+  return { ...booking, payment };
 }
 
 function formatLagosDate(value: string) {

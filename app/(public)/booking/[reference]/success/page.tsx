@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { CheckCircle2, Clock3 } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BookingSlipActions } from "@/components/booking/booking-slip-actions";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -16,7 +16,7 @@ export default async function BookingSuccessPage({
   const { data: booking } = await createAdminClient()
     .from("bookings")
     .select(
-      "booking_reference,customer_name,customer_email,starts_at,ends_at,duration_minutes,amount,currency,status,payment_method,spaces(name,location),payments(status,paid_at)",
+      "booking_reference,customer_name,customer_email,starts_at,ends_at,duration_minutes,amount,currency,status,payment_method,spaces(name,location),payments(status,paid_at,receipt_uploaded_at)",
     )
     .eq("booking_reference", decoded)
     .maybeSingle();
@@ -24,9 +24,19 @@ export default async function BookingSuccessPage({
   const cash = booking.payment_method === "cash";
   const bankTransfer = booking.payment_method === "bank_transfer";
   const manualPayment = cash || bankTransfer;
-  const confirmed = booking.status === "confirmed";
+  const confirmed = ["confirmed", "completed"].includes(booking.status);
   const space = booking.spaces as unknown as { name: string; location: string };
-  const payment = (booking.payments as Array<{ status: string; paid_at: string | null }>)[0];
+  const payment = (
+    booking.payments as Array<{
+      status: string;
+      paid_at: string | null;
+      receipt_uploaded_at: string | null;
+    }>
+  )[0];
+  if (bankTransfer && !confirmed && !payment?.receipt_uploaded_at) {
+    redirect(`/booking/${encodeURIComponent(booking.booking_reference)}/payment`);
+  }
+  const paymentStatus = payment?.status === "success" ? "Paid" : "Pending verification";
   return (
     <main className="bg-brand-cream min-h-screen print:bg-white">
       <div className="print:hidden">
@@ -52,14 +62,14 @@ export default async function BookingSuccessPage({
           </p>
         </div>
         <article
-          id="booking-slip"
+          id="booking-ticket"
           className="border-brand-brown/15 mx-auto mt-10 max-w-3xl rounded-2xl border bg-white p-7 text-left shadow-sm print:mt-0 print:max-w-none print:border-0 print:shadow-none"
         >
           <header className="border-brand-brown/10 border-b pb-5">
             <p className="text-xs font-bold tracking-[.18em] text-[#806300] uppercase">
               The Penetralia Hub
             </p>
-            <h2 className="mt-2 text-2xl font-semibold">Booking Slip</h2>
+            <h2 className="mt-2 text-2xl font-semibold">Booking Ticket</h2>
             <p className="text-brand-brown/55 mt-1 text-sm">
               Reference: <strong>{booking.booking_reference}</strong>
             </p>
@@ -68,8 +78,8 @@ export default async function BookingSuccessPage({
             <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
               <strong className="block">Pending confirmation</strong>
               <span className="mt-1 block">
-                This slip is not proof of payment. Bring this slip and your proof of payment so The
-                Penetralia Hub team can verify and confirm your booking.
+                This ticket is not proof of payment. Your uploaded receipt is awaiting administrator
+                verification.
               </span>
             </div>
           ) : null}
@@ -89,10 +99,7 @@ export default async function BookingSuccessPage({
               label="Payment method"
               value={cash ? "Cash" : bankTransfer ? "Bank transfer" : "Online — Paystack"}
             />
-            <Fact
-              label="Payment status"
-              value={payment?.status === "success" ? "Paid" : "Pending"}
-            />
+            <Fact label="Payment status" value={paymentStatus} />
             <Fact
               label="Booking status"
               value={confirmed ? "Confirmed" : "Awaiting administrator confirmation"}
@@ -101,9 +108,53 @@ export default async function BookingSuccessPage({
           </dl>
           <p className="text-brand-brown/45 mt-7 border-t pt-4 text-xs">
             {confirmed
-              ? "Present this slip and booking reference when arriving at The Penetralia Hub."
-              : "Bring this slip together with your proof of payment for verification and confirmation."}
+              ? "Present this ticket and booking reference when arriving at The Penetralia Hub."
+              : "Present this ticket when you arrive. Payment remains pending until an administrator verifies the uploaded receipt."}
           </p>
+        </article>
+
+        <article
+          id="booking-invoice"
+          className="border-brand-brown/15 mx-auto mt-6 max-w-3xl rounded-2xl border bg-white p-7 text-left shadow-sm print:mt-8 print:max-w-none print:break-before-page print:border-0 print:shadow-none"
+        >
+          <header className="border-brand-brown/10 flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-xs font-bold tracking-[.18em] text-[#806300] uppercase">
+                The Penetralia Hub
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold">Booking Invoice</h2>
+            </div>
+            <div className="text-left text-xs sm:text-right">
+              <p className="text-brand-brown/45 uppercase">Invoice reference</p>
+              <p className="mt-1 font-semibold">{booking.booking_reference}</p>
+            </div>
+          </header>
+          <dl className="mt-6 grid gap-5 sm:grid-cols-2">
+            <Fact label="Bill to" value={booking.customer_name} />
+            <Fact label="Email" value={booking.customer_email} />
+            <Fact label="Space" value={space.name} />
+            <Fact label="Booking date" value={formatDate(booking.starts_at)} />
+            <Fact
+              label="Payment method"
+              value={bankTransfer ? "Bank transfer" : cash ? "Cash" : "Online — Paystack"}
+            />
+            <Fact label="Payment status" value={paymentStatus} />
+          </dl>
+          <div className="border-brand-brown/10 mt-7 border-t pt-5">
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-brand-brown/60">Space booking</span>
+              <span className="font-semibold">{formatMoney(Number(booking.amount))}</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-4 text-lg font-semibold">
+              <span>Total</span>
+              <span>{formatMoney(Number(booking.amount))}</span>
+            </div>
+          </div>
+          {!confirmed ? (
+            <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+              Payment receipt submitted. This invoice remains pending until payment is verified.
+            </p>
+          ) : null}
         </article>
         <BookingSlipActions reference={booking.booking_reference} />
         <Button asChild variant="link" className="mt-5 print:hidden">

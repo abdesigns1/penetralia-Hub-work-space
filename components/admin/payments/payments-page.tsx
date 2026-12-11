@@ -1,8 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Banknote, CheckCircle2, Clock3, Download, RotateCcw, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  Banknote,
+  CheckCircle2,
+  Clock3,
+  Download,
+  ExternalLink,
+  RefreshCw,
+  RotateCcw,
+  Search,
+} from "lucide-react";
 
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
@@ -14,6 +24,19 @@ import { MarkManualPaymentPaidButton } from "./mark-manual-payment-paid-button";
 export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | PaymentStatus>("all");
+  const [refreshing, startRefresh] = useTransition();
+  const router = useRouter();
+
+  useEffect(() => {
+    const refreshPayments = () => startRefresh(() => router.refresh());
+    const interval = window.setInterval(refreshPayments, 30_000);
+    window.addEventListener("focus", refreshPayments);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshPayments);
+    };
+  }, [router]);
 
   const transactions = useMemo(() => {
     const search = query.toLowerCase().trim();
@@ -92,9 +115,21 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
         title="Payments"
         description="Track bank transfers, cash payments, payment statuses, refunds, and revenue."
         actions={
-          <Button variant="outline" className="bg-white" onClick={exportPayments}>
-            <Download /> Export Payments
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="bg-white"
+              disabled={refreshing}
+              onClick={() => startRefresh(() => router.refresh())}
+            >
+              <RefreshCw className={refreshing ? "animate-spin" : undefined} />
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </Button>
+            <Button variant="outline" className="bg-white" onClick={exportPayments}>
+              <Download /> Export Payments
+            </Button>
+          </div>
         }
       />
 
@@ -146,13 +181,20 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
           <table className="w-full min-w-[980px] text-left text-sm">
             <thead className="text-brand-brown/65 bg-[#fcfbf8] text-[11px] tracking-wide uppercase">
               <tr>
-                {["Transaction", "Customer", "Booking", "Date", "Amount", "Status", "Action"].map(
-                  (heading) => (
-                    <th key={heading} className="px-6 py-4 font-semibold">
-                      {heading}
-                    </th>
-                  ),
-                )}
+                {[
+                  "Transaction",
+                  "Customer",
+                  "Booking",
+                  "Date",
+                  "Amount",
+                  "Status",
+                  "Receipt",
+                  "Action",
+                ].map((heading) => (
+                  <th key={heading} className="px-6 py-4 font-semibold">
+                    {heading}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-brand-brown/10 divide-y">
@@ -177,10 +219,25 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
                     <PaymentStatusBadge status={booking.payment.status} />
                   </td>
                   <td className="px-6 py-5">
+                    {booking.payment.receiptUrl ? (
+                      <Button asChild variant="outline" size="sm" className="bg-white text-xs">
+                        <a href={booking.payment.receiptUrl} target="_blank" rel="noreferrer">
+                          <ExternalLink /> View receipt
+                        </a>
+                      </Button>
+                    ) : booking.payment.bookingMethod === "bank_transfer" ? (
+                      <span className="text-brand-brown/45 text-xs">Awaiting upload</span>
+                    ) : (
+                      <span className="text-brand-brown/35 text-xs">Not required</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-5">
                     <div className="flex items-center gap-2">
                       {["cash", "bank_transfer"].includes(booking.payment.bookingMethod) &&
                       booking.payment.status === "pending" &&
-                      booking.status === "pending_confirmation" ? (
+                      booking.status === "pending_confirmation" &&
+                      (booking.payment.bookingMethod !== "bank_transfer" ||
+                        Boolean(booking.payment.receiptUploadedAt)) ? (
                         <MarkManualPaymentPaidButton
                           bookingReference={booking.id}
                           customerName={booking.customer.fullName}
@@ -197,7 +254,7 @@ export function PaymentsPage({ bookings }: { bookings: AdminBooking[] }) {
               ))}
               {transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-14 text-center">
+                  <td colSpan={8} className="px-6 py-14 text-center">
                     <p className="font-semibold">No payment records yet</p>
                     <p className="text-brand-brown/45 mt-2 text-xs">
                       Bank transfer and cash transactions will appear here after a customer books.

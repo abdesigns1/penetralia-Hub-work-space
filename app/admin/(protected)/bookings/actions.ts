@@ -20,7 +20,7 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
   if (status === "confirmed") {
     const { data: booking, error: lookupError } = await supabase
       .from("bookings")
-      .select("id, payment_method, status, payments(id, status)")
+      .select("id, payment_method, status, payments(id, status, receipt_path)")
       .eq("booking_reference", parsed.data)
       .single();
     if (lookupError) return { ok: false, message: lookupError.message };
@@ -34,6 +34,13 @@ export async function updateBookingStatus(reference: string, status: "confirmed"
     if (!payment) return { ok: false, message: "Payment record was not found." };
     if (payment.status !== "pending") {
       return { ok: false, message: "This payment is no longer pending." };
+    }
+    if (booking.payment_method === "bank_transfer" && !payment.receipt_path) {
+      return {
+        ok: false,
+        message:
+          "The customer must upload a payment receipt before this transfer can be confirmed.",
+      };
     }
     const { data: updatedPayment, error: paymentError } = await supabase
       .from("payments")

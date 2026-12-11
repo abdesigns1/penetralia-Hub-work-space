@@ -13,6 +13,9 @@ export interface AdminBooking {
     paidAt?: string;
     method?: string;
     bookingMethod: "cash" | "paystack" | "bank_transfer";
+    receiptUrl?: string;
+    receiptName?: string;
+    receiptUploadedAt?: string;
   };
   status: BookingStatus;
   purpose?: string;

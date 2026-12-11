@@ -10,6 +10,7 @@ import {
   bookingCompletedEmail,
   bookingConfirmedEmail,
   cashBookingReceivedEmail,
+  paymentReceiptUploadedEmail,
   type BookingEmailDetails,
 } from "./templates";
 
@@ -122,6 +123,28 @@ export async function notifyBookingPaid(bookingId: string) {
           })
         : Promise.resolve({ sent: false as const }),
     ]);
+  });
+}
+
+export async function notifyPaymentReceiptUploaded(bookingId: string) {
+  await safelyNotify("payment-receipt-uploaded", async () => {
+    const { booking, settings } = await loadNotificationContext("id", bookingId);
+    if (settings.preferences.notify_payment_verified === false) return;
+
+    const siteUrl = (
+      process.env.NEXT_PUBLIC_APP_URL ??
+      process.env.NEXT_PUBLIC_SITE_URL ??
+      ""
+    ).replace(/\/$/, "");
+    const adminBookingUrl = `${siteUrl}/admin/bookings/${encodeURIComponent(booking.booking_reference)}`;
+
+    await sendEmail({
+      to: settings.support_email,
+      subject: `Payment receipt uploaded — ${booking.booking_reference}`,
+      html: paymentReceiptUploadedEmail(mapBooking(booking), adminBookingUrl),
+      replyTo: booking.customer_email,
+      tag: "payment-receipt-admin",
+    });
   });
 }
 

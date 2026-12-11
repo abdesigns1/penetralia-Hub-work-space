@@ -15,14 +15,14 @@ export function SiteFooter() {
     <footer id="contact" className="bg-[#2a0e03] text-white/65">
       <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12 lg:py-16">
         <div className="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-[1.4fr_1fr] md:items-end">
-          <div>
+          <div data-reveal="left">
             <BrandMark light />
             <p className="mt-6 max-w-xs text-sm leading-6">
               Curated environments designed to elevate your focus, facilitate collaboration, and
               inspire your best work.
             </p>
           </div>
-          <nav aria-label="Footer navigation" className="md:justify-self-end">
+          <nav data-reveal="right" aria-label="Footer navigation" className="md:justify-self-end">
             <p className="eyebrow text-brand-yellow">Explore</p>
             <ul className="mt-5 flex max-w-md flex-wrap gap-x-7 gap-y-4 text-sm">
               {footerNavigation.map((item) => (

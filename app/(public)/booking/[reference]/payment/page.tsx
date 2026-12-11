@@ -1,12 +1,11 @@
 import { connection } from "next/server";
-import Link from "next/link";
-import { Building2, Clock3, ReceiptText, ShieldCheck } from "lucide-react";
+import { Building2, Clock3, ShieldCheck } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 
 import { CopyBankDetailsButton } from "@/components/booking/copy-bank-details-button";
+import { PaymentReceiptUpload } from "@/components/booking/payment-receipt-upload";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { Button } from "@/components/ui/button";
 import { bankTransferIsConfigured, getBankTransferDetails } from "@/lib/bank-transfer";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -21,7 +20,9 @@ export default async function BankTransferPaymentPage({
   const [{ data: booking }, bank] = await Promise.all([
     createAdminClient()
       .from("bookings")
-      .select("booking_reference,customer_name,amount,currency,status,payment_method,spaces(name)")
+      .select(
+        "booking_reference,customer_name,amount,currency,status,payment_method,spaces(name),payments(receipt_uploaded_at)",
+      )
       .eq("booking_reference", decoded)
       .maybeSingle(),
     getBankTransferDetails(),
@@ -36,6 +37,9 @@ export default async function BankTransferPaymentPage({
   if (booking.status !== "pending_confirmation") notFound();
 
   const space = booking.spaces as unknown as { name: string };
+  const payment = (
+    booking.payments as unknown as Array<{ receipt_uploaded_at: string | null }> | null
+  )?.[0];
 
   return (
     <main className="bg-brand-cream min-h-screen">
@@ -90,23 +94,24 @@ export default async function BankTransferPaymentPage({
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#806300]" />
                 <p>{bank.instructions}</p>
               </div>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-6">
                 <CopyBankDetailsButton
                   accountNumber={bank.accountNumber}
                   reference={booking.booking_reference}
                 />
-                <Button asChild className="bg-brand-yellow text-brand-black hover:bg-[#dfb20e]">
-                  <Link href={`/booking/${encodeURIComponent(booking.booking_reference)}/success`}>
-                    <ReceiptText /> View and print booking slip
-                  </Link>
-                </Button>
               </div>
             </div>
           </article>
 
+          <div className="mt-6">
+            <PaymentReceiptUpload
+              reference={booking.booking_reference}
+              uploadedAt={payment?.receipt_uploaded_at ?? undefined}
+            />
+          </div>
+
           <p className="text-brand-brown/50 mt-5 text-center text-xs leading-5">
-            Bring your booking slip and bank transfer receipt when you arrive so the team can
-            confirm your payment.
+            The receipt is stored privately and is visible only to authorized administrators.
           </p>
         </div>
       </section>

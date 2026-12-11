@@ -41,7 +41,7 @@ function TestimonialCard({ testimonial }: { testimonial: (typeof testimonials)[n
 export function TestimonialsCarousel() {
   return (
     <section className="py-24 lg:py-28" aria-labelledby="testimonials-title">
-      <div className="section-shell text-center">
+      <div data-reveal className="section-shell text-center">
         <p className="eyebrow text-brand-yellow">Customer stories</p>
         <h2 id="testimonials-title" className="section-title mt-4">
           Trusted by creators and teams.
@@ -52,6 +52,7 @@ export function TestimonialsCarousel() {
       </div>
 
       <div
+        data-reveal="scale"
         className="testimonial-carousel mt-12 overflow-hidden"
         role="region"
         aria-label="Customer reviews"
@@ -74,7 +75,7 @@ export function TestimonialsCarousel() {
         </div>
       </div>
 
-      <div className="section-shell mt-10 flex justify-center">
+      <div data-reveal className="section-shell mt-10 flex justify-center">
         <Link
           href={googleReviewsUrl}
           target="_blank"

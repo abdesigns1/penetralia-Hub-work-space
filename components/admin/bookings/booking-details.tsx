@@ -11,6 +11,8 @@ import {
   Clock3,
   CreditCard,
   DoorOpen,
+  ExternalLink,
+  FileCheck2,
   Mail,
   MapPin,
   Phone,
@@ -84,7 +86,10 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
       : booking.payment.bookingMethod === "bank_transfer"
         ? "Bank transfer"
         : "Paystack";
-  const canApprove = status === "pending_confirmation" && manualPayment;
+  const receiptRequired = booking.payment.bookingMethod === "bank_transfer";
+  const receiptSubmitted = Boolean(booking.payment.receiptUploadedAt);
+  const canApprove =
+    status === "pending_confirmation" && manualPayment && (!receiptRequired || receiptSubmitted);
   const canCancel = !["cancelled", "completed", "expired"].includes(status);
   const canCheckout = status === "confirmed";
 
@@ -229,6 +234,35 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                 <PaymentFact label="Payment method" value={paymentLabel} />
                 <PaymentFact label="Paid at" value={booking.payment.paidAt ?? "Awaiting payment"} />
               </dl>
+              {receiptRequired ? (
+                <div className="border-brand-brown/10 mt-4 rounded-lg border p-4">
+                  <div className="flex items-start gap-3">
+                    <FileCheck2 className="mt-0.5 size-5 shrink-0 text-[#806300]" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">
+                        {receiptSubmitted ? "Payment receipt uploaded" : "Awaiting payment receipt"}
+                      </p>
+                      {receiptSubmitted ? (
+                        <p className="text-brand-brown/50 mt-1 truncate text-xs">
+                          {booking.payment.receiptName ?? "Receipt"} ·{" "}
+                          {booking.payment.receiptUploadedAt}
+                        </p>
+                      ) : (
+                        <p className="text-brand-brown/50 mt-1 text-xs leading-5">
+                          The customer must upload a receipt before this payment can be approved.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {booking.payment.receiptUrl ? (
+                    <Button asChild variant="outline" size="sm" className="mt-3 w-full bg-white">
+                      <a href={booking.payment.receiptUrl} target="_blank" rel="noreferrer">
+                        <ExternalLink /> View uploaded receipt
+                      </a>
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </section>
 

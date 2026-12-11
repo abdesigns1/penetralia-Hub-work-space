@@ -21,13 +21,16 @@ export default async function SpacesPage() {
       <SiteHeader appearance="light" />
       <section className="section-shell pt-16 pb-16 sm:pt-24 lg:pb-24">
         <div className="grid gap-8 lg:grid-cols-[1.1fr_.9fr] lg:items-end">
-          <div>
+          <div data-reveal="left">
             <p className="eyebrow text-brand-yellow">Explore our spaces</p>
             <h1 className="mt-5 max-w-3xl text-5xl leading-[.98] font-semibold tracking-[-0.055em] sm:text-6xl lg:text-7xl">
               A better place for every kind of work.
             </h1>
           </div>
-          <p className="text-brand-brown/60 max-w-xl text-base leading-7 lg:justify-self-end">
+          <p
+            data-reveal="right"
+            className="text-brand-brown/60 max-w-xl text-base leading-7 lg:justify-self-end"
+          >
             From quiet private offices to fully equipped studios and flexible event rooms, choose
             the environment that fits what you need to accomplish.
           </p>
@@ -35,8 +38,8 @@ export default async function SpacesPage() {
       </section>
       <section className="section-shell pb-24 lg:pb-32">
         <div className="grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {spaceList.map((space) => (
-            <article key={space.slug}>
+          {spaceList.map((space, index) => (
+            <article key={space.slug} data-reveal data-reveal-delay={index % 3}>
               <Link
                 href={`/spaces/${space.slug}`}
                 className="group block"

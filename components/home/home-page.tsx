@@ -106,8 +106,10 @@ function CategoriesSection() {
   return (
     <section id="about" className="section-shell py-24 lg:py-32">
       <div className="grid gap-8 lg:grid-cols-[.7fr_1.3fr]">
-        <p className="eyebrow text-brand-yellow">Spaces for modern work</p>
-        <div>
+        <p data-reveal="left" className="eyebrow text-brand-yellow">
+          Spaces for modern work
+        </p>
+        <div data-reveal="right">
           <h2 className="section-title max-w-2xl">
             Flexible spaces designed for people who need more than just four walls.
           </h2>
@@ -124,6 +126,7 @@ function CategoriesSection() {
           note="Focused spaces built for focused work."
           image="/images/home/IMG_0843.jpeg"
           className="min-h-[450px]"
+          delay={0}
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <CategoryCard
@@ -131,12 +134,14 @@ function CategoriesSection() {
             note="Acoustically treated spaces."
             image="/images/home/WhatsApp Image 2026-06-19 at 12.37.03.jpeg"
             className="min-h-[215px]"
+            delay={1}
           />
           <CategoryCard
             title="Training & Event Spaces"
             note="Workshops and gatherings."
             image="/images/home/IMG_0852.jpeg"
             className="min-h-[215px]"
+            delay={2}
           />
         </div>
       </div>
@@ -149,14 +154,21 @@ function CategoryCard({
   note,
   image,
   className,
+  delay,
 }: {
   title: string;
   note: string;
   image: string;
   className: string;
+  delay: number;
 }) {
   return (
-    <Link href="/spaces" className={`group relative overflow-hidden rounded-2xl ${className}`}>
+    <Link
+      href="/spaces"
+      data-reveal="scale"
+      data-reveal-delay={delay}
+      className={`group relative overflow-hidden rounded-2xl ${className}`}
+    >
       <Image
         src={image}
         alt=""
@@ -177,7 +189,7 @@ function FeaturedSection({ spaces }: { spaces: SpaceDetails[] }) {
   return (
     <section className="border-brand-brown/5 border-y bg-white py-24">
       <div className="section-shell">
-        <div className="flex items-end justify-between">
+        <div data-reveal className="flex items-end justify-between">
           <div>
             <p className="eyebrow text-brand-yellow">Curated selection</p>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -189,8 +201,8 @@ function FeaturedSection({ spaces }: { spaces: SpaceDetails[] }) {
           </Link>
         </div>
         <div className="mt-10 grid gap-8 md:grid-cols-3">
-          {spaces.map((space) => (
-            <article key={space.id}>
+          {spaces.map((space, index) => (
+            <article key={space.id} data-reveal data-reveal-delay={index}>
               <Link
                 href={`/spaces/${space.slug}`}
                 className="group relative block aspect-[4/3] overflow-hidden rounded-xl"
@@ -233,7 +245,7 @@ function AudienceSection() {
   return (
     <section className="bg-[#341204] py-24 text-white lg:py-28">
       <div className="section-shell grid items-center gap-14 lg:grid-cols-2">
-        <div>
+        <div data-reveal="left">
           <p className="eyebrow text-brand-yellow">Tailored for you</p>
           <h2 className="section-title mt-5 max-w-md">Spaces that scale with your ambitions.</h2>
           <p className="mt-6 max-w-lg text-sm leading-7 text-white/55">
@@ -241,7 +253,7 @@ function AudienceSection() {
             a professional setting for a client pitch, we have the perfect environment.
           </p>
         </div>
-        <div className="space-y-3">
+        <div data-reveal="right" className="space-y-3">
           {groups.map((group) => (
             <div
               key={group.title}
@@ -278,13 +290,18 @@ function ProcessSection() {
   ];
   return (
     <section id="process" className="section-shell py-24 lg:py-32">
-      <div className="text-center">
+      <div data-reveal className="text-center">
         <p className="eyebrow text-brand-yellow">The process</p>
         <h2 className="section-title mt-4">Seamless access in four steps.</h2>
       </div>
       <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((step, index) => (
-          <article key={step.title} className="border-brand-brown/15 border-t pt-5">
+          <article
+            key={step.title}
+            data-reveal
+            data-reveal-delay={index}
+            className="border-brand-brown/15 border-t pt-5"
+          >
             <p className="text-brand-brown/30 text-xs">0{index + 1}</p>
             <h3 className="mt-8 text-lg font-semibold">{step.title}</h3>
             <p className="section-copy mt-3">{step.text}</p>
@@ -307,7 +324,7 @@ function ExperienceSection() {
   return (
     <section className="bg-white py-24">
       <div className="section-shell grid items-center gap-12 lg:grid-cols-2">
-        <div className="relative min-h-[520px] overflow-hidden rounded-2xl">
+        <div data-reveal="left" className="relative min-h-[520px] overflow-hidden rounded-2xl">
           <Image
             src="/images/home/IMG_0843.jpeg"
             alt="Shared amenities at Penetralia Hub"
@@ -316,7 +333,7 @@ function ExperienceSection() {
             className="object-cover"
           />
         </div>
-        <div className="lg:pl-10">
+        <div data-reveal="right" className="lg:pl-10">
           <p className="eyebrow text-brand-yellow">The experience</p>
           <h2 className="section-title mt-5 max-w-xl">Everything you need, nothing you don’t.</h2>
           <p className="section-copy mt-6 max-w-lg">
@@ -343,7 +360,10 @@ function ExperienceSection() {
 function CallToAction() {
   return (
     <section className="section-shell py-10 sm:py-14 lg:py-20">
-      <div className="bg-brand-brown relative isolate min-h-[560px] overflow-hidden rounded-[2rem] text-white shadow-[0_30px_80px_rgba(43,33,24,0.16)] sm:min-h-[540px] lg:min-h-[500px]">
+      <div
+        data-reveal="scale"
+        className="bg-brand-brown relative isolate min-h-[560px] overflow-hidden rounded-[2rem] text-white shadow-[0_30px_80px_rgba(43,33,24,0.16)] sm:min-h-[540px] lg:min-h-[500px]"
+      >
         <Image
           src="/images/home/IMG_0852.jpeg"
           alt="Training space at The Penetralia Hub"
@@ -415,7 +435,7 @@ function FaqSection() {
   return (
     <section className="section-shell py-24 lg:py-28">
       <div className="grid gap-12 lg:grid-cols-[.8fr_1.5fr]">
-        <div>
+        <div data-reveal="left">
           <p className="eyebrow text-brand-yellow">Questions?</p>
           <h2 className="mt-4 text-3xl leading-none font-semibold tracking-tight sm:text-4xl">
             Frequently Asked
@@ -423,7 +443,7 @@ function FaqSection() {
             Questions
           </h2>
         </div>
-        <div className="divide-brand-brown/10 divide-y">
+        <div data-reveal="right" className="divide-brand-brown/10 divide-y">
           {faqs.map((faq) => (
             <details key={faq.question} className="group py-1">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-medium marker:hidden">

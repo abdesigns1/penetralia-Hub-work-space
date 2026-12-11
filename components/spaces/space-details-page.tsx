@@ -40,7 +40,7 @@ export function SpaceDetailsPage({ space }: { space: SpaceDetails }) {
     <main className="bg-brand-cream">
       <SiteHeader appearance="light" />
       <div className="mx-auto w-full max-w-[1440px] px-5 pt-8 sm:px-8 sm:pt-12 lg:px-5">
-        <header className="mb-8 max-w-5xl sm:mb-10 lg:mb-12">
+        <header data-reveal className="mb-8 max-w-5xl sm:mb-10 lg:mb-12">
           <div className="bg-brand-brown/[.045] text-brand-brown/75 inline-flex rounded-full px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] uppercase">
             {space.category}
           </div>
@@ -52,15 +52,19 @@ export function SpaceDetailsPage({ space }: { space: SpaceDetails }) {
           </p>
         </header>
 
-        <SpaceGallery images={space.images} spaceName={space.name} />
+        <div data-reveal="scale">
+          <SpaceGallery images={space.images} spaceName={space.name} />
+        </div>
         {space.videos.length ? (
-          <SpaceVideoGallery videos={space.videos} spaceName={space.name} />
+          <div data-reveal>
+            <SpaceVideoGallery videos={space.videos} spaceName={space.name} />
+          </div>
         ) : null}
       </div>
 
       <div className="section-shell pb-24 lg:pb-32">
         <div className="mt-16 grid items-start gap-12 lg:mt-24 lg:grid-cols-[minmax(0,1fr)_380px] xl:gap-20">
-          <div>
+          <div data-reveal="left">
             <div className="border-brand-brown/10 grid gap-4 border-y py-6 text-sm sm:grid-cols-2 xl:grid-cols-4">
               <Fact icon={Users} label={`Up to ${space.capacity} Guests`} />
               <Fact icon={Building2} label={space.accessType} />
@@ -95,11 +99,13 @@ export function SpaceDetailsPage({ space }: { space: SpaceDetails }) {
             </section>
           </div>
 
-          <SpaceBookingCard
-            slug={space.slug}
-            name={space.name}
-            pricingOptions={space.pricingOptions}
-          />
+          <div data-reveal="right" className="lg:sticky lg:top-6">
+            <SpaceBookingCard
+              slug={space.slug}
+              name={space.name}
+              pricingOptions={space.pricingOptions}
+            />
+          </div>
         </div>
       </div>
       <SiteFooter />
