@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock3, LoaderCircle, MapPin } from "lucide-react";
+import { Clock3, LoaderCircle, MapPin, Users } from "lucide-react";
 
 import { AvailabilityDatePicker } from "@/components/booking/availability-date-picker";
 import { Button } from "@/components/ui/button";
@@ -24,11 +24,21 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
   const [slug, setSlug] = useState("");
   const [date, setDate] = useState("");
   const [pricingPeriod, setPricingPeriod] = useState<PricingPeriod>("hourly");
+  const [hourlyHours, setHourlyHours] = useState(1);
+  const [partySize, setPartySize] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
   const selectedSpace = spaces.find((space) => space.slug === slug);
   const selectedRate = selectedSpace?.pricingOptions.find((rate) => rate.period === pricingPeriod);
-  const duration = Math.ceil((selectedRate?.durationMinutes ?? 60) / 60);
+  const minimumHourlyDuration = Math.max(1, Math.ceil(selectedSpace?.minimumHours ?? 1));
+  const maximumHourlyDuration = Math.max(
+    minimumHourlyDuration,
+    Math.floor(selectedSpace?.maximumHours ?? minimumHourlyDuration),
+  );
+  const duration =
+    pricingPeriod === "hourly"
+      ? hourlyHours
+      : Math.ceil((selectedRate?.durationMinutes ?? 60) / 60);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
@@ -38,7 +48,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
 
     try {
       const response = await fetch(
-        `/api/spaces/${slug}/availability?date=${date}&duration=${duration}&period=${pricingPeriod}`,
+        `/api/spaces/${slug}/availability?date=${date}&duration=${duration}&period=${pricingPeriod}&guests=${partySize}`,
       );
       const body = await response.json();
 
@@ -49,7 +59,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
       }
 
       router.push(
-        `/book/${slug}?date=${date}&duration=${(body.durationMinutes ?? duration * 60) / 60}&rate=${pricingPeriod}&time=${body.times[0]}`,
+        `/book/${slug}?date=${date}&duration=${(body.durationMinutes ?? duration * 60) / 60}&rate=${pricingPeriod}&time=${body.times[0]}&guests=${partySize}`,
       );
     } catch {
       setError("We could not check availability. Check your connection and try again.");
@@ -59,7 +69,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
   return (
     <form
       onSubmit={submit}
-      className="text-brand-black grid rounded-[28px] bg-white p-2 shadow-[0_22px_65px_rgba(0,0,0,.26)] md:grid-cols-[1fr_1fr_1fr_auto] md:rounded-full md:shadow-2xl"
+      className="text-brand-black grid rounded-[28px] bg-white p-2 shadow-[0_22px_65px_rgba(0,0,0,.26)] md:grid-cols-[1fr_1fr_1fr_.7fr_auto] md:rounded-full md:shadow-2xl"
     >
       <label className="border-brand-brown/10 flex min-h-[70px] items-center gap-3 border-b px-4 py-3 md:min-h-0 md:border-b-0 md:px-5">
         <MapPin className="text-brand-brown/50 size-4" />
@@ -77,6 +87,8 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
                 space?.pricingOptions.some((rate) => rate.period === option.value),
               );
               setPricingPeriod(firstAvailable?.value ?? "hourly");
+              setHourlyHours(Math.max(1, Math.ceil(space?.minimumHours ?? 1)));
+              setPartySize(1);
             }}
             className="mt-0.5 w-full bg-transparent text-sm outline-none"
           >
@@ -98,6 +110,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
           slug={slug}
           duration={duration}
           period={pricingPeriod}
+          guests={partySize}
           value={date}
           onChange={setDate}
           className="h-10 border-0 px-3 md:h-9 md:px-2"
@@ -109,30 +122,78 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
           <span className="text-brand-brown/45 block text-[9px] font-bold tracking-[.16em] uppercase">
             Duration
           </span>
+          <span className="mt-0.5 flex items-center gap-2">
+            <select
+              value={pricingPeriod}
+              onChange={(e) => {
+                setPricingPeriod(e.target.value as PricingPeriod);
+                setDate("");
+              }}
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            >
+              {durationOptions.map((option) => (
+                <option
+                  key={option.value}
+                  value={option.value}
+                  disabled={
+                    Boolean(selectedSpace) &&
+                    !selectedSpace?.pricingOptions.some((rate) => rate.period === option.value)
+                  }
+                >
+                  {option.label}
+                  {selectedSpace &&
+                  !selectedSpace.pricingOptions.some((rate) => rate.period === option.value)
+                    ? " — unavailable"
+                    : ""}
+                </option>
+              ))}
+            </select>
+            {pricingPeriod === "hourly" && selectedRate ? (
+              <select
+                aria-label="Number of hours"
+                value={hourlyHours}
+                onChange={(event) => {
+                  setHourlyHours(Number(event.target.value));
+                  setDate("");
+                }}
+                className="border-brand-brown/15 rounded-md border bg-white px-1 py-1 text-xs outline-none"
+              >
+                {Array.from(
+                  { length: maximumHourlyDuration - minimumHourlyDuration + 1 },
+                  (_, index) => minimumHourlyDuration + index,
+                ).map((hours) => (
+                  <option key={hours} value={hours}>
+                    {hours}h
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </span>
+        </span>
+      </label>
+      <label className="flex min-h-[70px] items-center gap-3 border-t px-4 py-3 md:min-h-0 md:border-t-0 md:border-l md:px-5">
+        <Users className="text-brand-brown/50 size-4" />
+        <span className="min-w-0 flex-1">
+          <span className="text-brand-brown/45 block text-[9px] font-bold tracking-[.16em] uppercase">
+            Guests
+          </span>
           <select
-            value={pricingPeriod}
-            onChange={(e) => {
-              setPricingPeriod(e.target.value as PricingPeriod);
+            aria-label="Number of guests"
+            value={partySize}
+            disabled={!selectedSpace}
+            onChange={(event) => {
+              setPartySize(Number(event.target.value));
               setDate("");
             }}
-            className="mt-0.5 w-full bg-transparent text-sm outline-none"
+            className="mt-0.5 w-full bg-transparent text-sm outline-none disabled:opacity-50"
           >
-            {durationOptions.map((option) => (
-              <option
-                key={option.value}
-                value={option.value}
-                disabled={
-                  Boolean(selectedSpace) &&
-                  !selectedSpace?.pricingOptions.some((rate) => rate.period === option.value)
-                }
-              >
-                {option.label}
-                {selectedSpace &&
-                !selectedSpace.pricingOptions.some((rate) => rate.period === option.value)
-                  ? " — unavailable"
-                  : ""}
-              </option>
-            ))}
+            {Array.from({ length: selectedSpace?.capacity ?? 1 }, (_, index) => index + 1).map(
+              (guests) => (
+                <option key={guests} value={guests}>
+                  {guests}
+                </option>
+              ),
+            )}
           </select>
         </span>
       </label>
@@ -152,7 +213,7 @@ export function BookingSearch({ spaces }: { spaces: SpaceSummary[] }) {
         )}
       </Button>
       {error ? (
-        <p className="mt-1 rounded-2xl bg-red-50 px-4 py-3 text-xs text-red-700 md:col-span-4 md:mx-4 md:mb-2">
+        <p className="mt-1 rounded-2xl bg-red-50 px-4 py-3 text-xs text-red-700 md:col-span-5 md:mx-4 md:mb-2">
           {error}
         </p>
       ) : null}

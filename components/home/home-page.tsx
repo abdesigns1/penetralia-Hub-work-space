@@ -91,12 +91,17 @@ function BookingBar({ spaces }: { spaces: SpaceDetails[] }) {
   return (
     <div className="relative z-20 mx-auto w-full max-w-7xl px-4 pb-8 sm:px-8 md:absolute md:inset-x-0 md:bottom-0 md:pb-6">
       <BookingSearch
-        spaces={spaces.map(({ id, name, slug, pricingOptions }) => ({
-          id,
-          name,
-          slug,
-          pricingOptions,
-        }))}
+        spaces={spaces.map(
+          ({ id, name, slug, capacity, pricingOptions, minimumHours, maximumHours }) => ({
+            id,
+            name,
+            slug,
+            capacity,
+            pricingOptions,
+            minimumHours,
+            maximumHours,
+          }),
+        )}
       />
     </div>
   );

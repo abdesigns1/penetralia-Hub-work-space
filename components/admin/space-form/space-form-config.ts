@@ -81,6 +81,7 @@ export interface NewSpaceFormData {
   maximumHours: string;
   leadTimeHours: string;
   bufferMinutes: string;
+  allowMultipleBookingsPerDay: boolean;
   availability: Record<string, { enabled: boolean; opensAt: string; closesAt: string }>;
   status: "draft" | "published";
   featured: boolean;
@@ -115,10 +116,11 @@ export const INITIAL_SPACE_FORM_DATA: NewSpaceFormData = {
   maximumHours: "8",
   leadTimeHours: "2",
   bufferMinutes: "30",
+  allowMultipleBookingsPerDay: true,
   availability: Object.fromEntries(
     WEEKDAYS.map((day, index) => [
       day,
-      { enabled: index < 6, opensAt: "09:00", closesAt: index === 5 ? "16:00" : "18:00" },
+      { enabled: index < 6, opensAt: "08:00", closesAt: "18:00" },
     ]),
   ),
   status: "draft",

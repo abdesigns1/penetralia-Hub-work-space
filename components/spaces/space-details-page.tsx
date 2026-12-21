@@ -104,6 +104,9 @@ export function SpaceDetailsPage({ space }: { space: SpaceDetails }) {
               slug={space.slug}
               name={space.name}
               pricingOptions={space.pricingOptions}
+              capacity={space.capacity}
+              minimumHours={space.minimumHours}
+              maximumHours={space.maximumHours}
             />
           </div>
         </div>

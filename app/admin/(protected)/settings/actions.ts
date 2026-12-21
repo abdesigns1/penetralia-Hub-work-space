@@ -5,6 +5,16 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const weekdays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
 export interface SettingsActionState {
   ok: boolean | null;
   message: string;
@@ -39,11 +49,40 @@ async function persistSettings(section: string, formData: FormData): Promise<Set
       timezone: "Africa/Lagos",
     };
   } else if (section === "booking") {
+    const operatingDays = formData
+      .getAll("operating_days")
+      .map(String)
+      .filter((day): day is (typeof weekdays)[number] =>
+        weekdays.includes(day as (typeof weekdays)[number]),
+      );
+    const opensAt = String(formData.get("operating_opens_at") ?? "");
+    const closesAt = String(formData.get("operating_closes_at") ?? "");
+    const gracePeriod = Number(formData.get("grace_period_minutes"));
+    const overtimeRate = Number(formData.get("overtime_rate"));
+
+    if (!operatingDays.length) {
+      return { ok: false, message: "Select at least one operating day.", section };
+    }
+    if (!/^\d{2}:\d{2}$/.test(opensAt) || !/^\d{2}:\d{2}$/.test(closesAt) || closesAt <= opensAt) {
+      return { ok: false, message: "Closing time must be later than opening time.", section };
+    }
+    if (!Number.isInteger(gracePeriod) || gracePeriod < 0 || gracePeriod > 1440) {
+      return { ok: false, message: "Enter a valid grace period in minutes.", section };
+    }
+    if (!Number.isFinite(overtimeRate) || overtimeRate < 0) {
+      return { ok: false, message: "Enter a valid overtime rate.", section };
+    }
+
     values = {
       minimum_booking_hours: Number(formData.get("minimum_booking_hours")),
       turnover_buffer_minutes: Number(formData.get("turnover_buffer_minutes")),
       booking_lead_hours: Number(formData.get("booking_lead_hours")),
       maximum_advance_days: Number(formData.get("maximum_advance_days")),
+      operating_days: operatingDays,
+      operating_opens_at: opensAt,
+      operating_closes_at: closesAt,
+      grace_period_minutes: gracePeriod,
+      overtime_rate: overtimeRate,
       cancellation_policy: String(formData.get("cancellation_policy") ?? "").trim(),
     };
   } else if (section === "payments") {
@@ -106,6 +145,34 @@ async function persistSettings(section: string, formData: FormData): Promise<Set
   if (error) return { ok: false, message: `Unable to save settings: ${error.message}`, section };
   if (!data) return { ok: false, message: "The settings record could not be found.", section };
 
+  if (section === "booking") {
+    const operatingDays = values.operating_days as string[];
+    const opensAt = values.operating_opens_at as string;
+    const closesAt = values.operating_closes_at as string;
+    const availability = Object.fromEntries(
+      weekdays.map((day) => [
+        day,
+        {
+          enabled: operatingDays.includes(day),
+          opensAt,
+          closesAt,
+        },
+      ]),
+    );
+    const { error: availabilityError } = await supabase
+      .from("spaces")
+      .update({ availability })
+      .not("id", "is", null);
+    if (availabilityError) {
+      return {
+        ok: false,
+        message: `Settings saved, but space availability could not be updated: ${availabilityError.message}`,
+        section,
+      };
+    }
+  }
+
   revalidatePath("/admin/settings");
+  revalidatePath("/spaces");
   return { ok: true, message: "Settings saved successfully.", section };
 }

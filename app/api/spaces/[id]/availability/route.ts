@@ -26,13 +26,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const day = url.searchParams.get("date");
   const month = url.searchParams.get("month");
   const requestedDuration = Number(url.searchParams.get("duration") || 1);
+  const requestedGuests = Number(url.searchParams.get("guests") || 1);
   if (!Number.isFinite(requestedDuration) || requestedDuration <= 0)
     return Response.json({ error: "Invalid duration." }, { status: 400 });
+  if (!Number.isInteger(requestedGuests) || requestedGuests <= 0)
+    return Response.json({ error: "Invalid guest count." }, { status: 400 });
   const duration = Math.max(1, Math.min(24 * 366, requestedDuration));
   const requestedPeriod = url.searchParams.get("period") ?? "hourly";
-  const period = pricingPeriods.includes(requestedPeriod as PricingPeriod)
-    ? (requestedPeriod as PricingPeriod)
-    : "hourly";
+  if (!pricingPeriods.includes(requestedPeriod as PricingPeriod)) {
+    return Response.json({ error: "Invalid pricing period." }, { status: 400 });
+  }
   if (!day && !month)
     return Response.json({ error: "A date or month is required." }, { status: 400 });
   if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))
@@ -43,13 +46,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const supabase = createAdminClient();
   let spaceQuery = supabase
     .from("spaces")
-    .select("id,availability,lead_time_hours")
+    .select("id,capacity,availability,lead_time_hours,allow_multiple_bookings_per_day")
     .eq("status", "published");
   spaceQuery = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
     ? spaceQuery.eq("id", id)
     : spaceQuery.eq("slug", id);
   const { data: space, error } = await spaceQuery.maybeSingle();
   if (error || !space) return Response.json({ error: "Space not found." }, { status: 404 });
+  if (requestedGuests > space.capacity) {
+    return Response.json(
+      { error: `This space can host at most ${space.capacity} guests.` },
+      { status: 400 },
+    );
+  }
 
   const range = month ? monthRange(month) : dayRange(day!);
   const queryEnd = new Date(range.end.getTime() + duration * 60 * 60_000);
@@ -57,7 +66,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     await Promise.all([
       supabase
         .from("bookings")
-        .select("starts_at,ends_at")
+        .select("starts_at,ends_at,status,hold_expires_at,party_size")
         .eq("space_id", space.id)
         .in("status", activeStatuses)
         .lt("starts_at", queryEnd.toISOString())
@@ -71,8 +80,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     ]);
   if (bookingError || blockError)
     return Response.json({ error: "Unable to load availability." }, { status: 500 });
+  const now = new Date();
+  const activeBookings = (bookings ?? []).filter(
+    (booking) =>
+      booking.status !== "pending_payment" ||
+      !booking.hold_expires_at ||
+      new Date(booking.hold_expires_at) > now,
+  );
   const rules = space.availability as Record<string, Rule>;
-  const earliestStart = new Date(Date.now() + space.lead_time_hours * 60 * 60_000);
+  const earliestStart = new Date(now.getTime() + space.lead_time_hours * 60 * 60_000);
   const durationMinutes = Math.round(duration * 60);
 
   if (month) {
@@ -80,10 +96,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const cursor = new Date(range.start);
     while (cursor < range.end) {
       const value = lagosDate(cursor);
+      const dateRange = dayRange(value);
+      const dateAlreadyReserved = activeBookings.some((booking) =>
+        overlaps({ startsAt: dateRange.start, endsAt: dateRange.end }, booking),
+      );
+      if (!space.allow_multiple_bookings_per_day && dateAlreadyReserved) {
+        unavailableDates.push(value);
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+        continue;
+      }
       const rule = rules[weekday(cursor)];
-      const windows = rule ? listBookingWindows({ day: value, period, durationMinutes, rule }) : [];
+      const windows = rule ? listBookingWindows({ day: value, durationMinutes, rule }) : [];
       if (
-        !windows.some((window) => isAvailable(window, bookings ?? [], blocks ?? [], earliestStart))
+        !windows.some((window) =>
+          isAvailable(
+            window,
+            activeBookings,
+            blocks ?? [],
+            earliestStart,
+            space.capacity,
+            requestedGuests,
+          ),
+        )
       )
         unavailableDates.push(value);
       cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -93,12 +127,33 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const rule = rules[weekday(range.start)];
   if (!rule?.enabled) return Response.json({ times: [], slots: [] });
+  if (
+    !space.allow_multiple_bookings_per_day &&
+    activeBookings.some((booking) =>
+      overlaps({ startsAt: range.start, endsAt: range.end }, booking),
+    )
+  ) {
+    return Response.json({ times: [], slots: [] });
+  }
 
-  const slots = listBookingWindows({ day: day!, period, durationMinutes, rule }).map((window) => ({
-    time: lagosTime(window.startsAt),
-    available: isAvailable(window, bookings ?? [], blocks ?? [], earliestStart),
-    durationMinutes: Math.round((window.endsAt.getTime() - window.startsAt.getTime()) / 60_000),
-  }));
+  const slots = listBookingWindows({ day: day!, durationMinutes, rule }).map((window) => {
+    const occupiedCapacity = activeBookings
+      .filter((booking) => overlaps(window, booking))
+      .reduce((total, booking) => total + Number(booking.party_size || 1), 0);
+    return {
+      time: lagosTime(window.startsAt),
+      available: isAvailable(
+        window,
+        activeBookings,
+        blocks ?? [],
+        earliestStart,
+        space.capacity,
+        requestedGuests,
+      ),
+      remainingCapacity: Math.max(space.capacity - occupiedCapacity, 0),
+      durationMinutes: Math.round((window.endsAt.getTime() - window.startsAt.getTime()) / 60_000),
+    };
+  });
   return Response.json({
     times: slots.filter((slot) => slot.available).map((slot) => slot.time),
     slots,
@@ -108,13 +163,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 function isAvailable(
   window: BookingWindow,
-  bookings: Array<{ starts_at: string; ends_at: string }>,
+  bookings: Array<{ starts_at: string; ends_at: string; party_size: number }>,
   blocks: Array<{ starts_at: string; ends_at: string }>,
   earliestStart: Date,
+  capacity: number,
+  requestedGuests: number,
 ) {
+  const occupiedCapacity = bookings
+    .filter((booking) => overlaps(window, booking))
+    .reduce((total, booking) => total + Number(booking.party_size || 1), 0);
   return (
     window.startsAt >= earliestStart &&
-    !bookings.some((booking) => overlaps(window, booking)) &&
+    occupiedCapacity + requestedGuests <= capacity &&
     !blocks.some((block) => overlaps(window, block))
   );
 }

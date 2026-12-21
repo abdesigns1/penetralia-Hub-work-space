@@ -133,6 +133,7 @@ export function NewSpaceForm({ initialSpace }: { initialSpace?: SpaceDetails }) 
         maximumHours: Number(data.maximumHours),
         leadTimeHours: Number(data.leadTimeHours),
         bufferMinutes: Number(data.bufferMinutes),
+        allowMultipleBookingsPerDay: data.allowMultipleBookingsPerDay,
         availability: data.availability,
         status,
         featured: data.featured,
@@ -899,6 +900,24 @@ function BookingRulesStep({ data, update }: { data: NewSpaceFormData; update: Up
           onChange={(value) => update("bufferMinutes", value)}
         />
       </FormField>
+      <div className="border-brand-yellow/35 bg-brand-yellow/8 rounded-lg border p-5 md:col-span-2">
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            checked={data.allowMultipleBookingsPerDay}
+            onChange={(event) => update("allowMultipleBookingsPerDay", event.target.checked)}
+            className="accent-brand-yellow mt-1 size-4"
+          />
+          <span>
+            <span className="block text-sm font-semibold">Allow shared-capacity bookings</span>
+            <span className="text-brand-brown/60 mt-1 block text-xs leading-5">
+              Multiple customers can book overlapping times until their combined guest count fills
+              this space&apos;s capacity. A date is crossed out only when no time can fit the
+              requested guests. Turn this off when one booking should reserve the entire date.
+            </span>
+          </span>
+        </label>
+      </div>
     </div>
   );
 }

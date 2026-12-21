@@ -6,7 +6,15 @@ export interface AdminBooking {
   customer: { fullName: string; email: string; phone: string; company?: string };
   space: { name: string; category: string; location: string };
   schedule: { date: string; startsAt: string; endsAt: string; durationHours: number };
+  partySize: number;
   amount: number;
+  subtotalAmount: number;
+  taxRate: number;
+  taxAmount: number;
+  overtimeRate: number;
+  overtimeMinutes: number;
+  overtimeAmount: number;
+  overtimePaymentStatus?: PaymentStatus;
   payment: {
     status: PaymentStatus;
     reference?: string;

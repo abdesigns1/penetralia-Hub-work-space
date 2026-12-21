@@ -20,10 +20,14 @@ interface BookingNotificationRow {
   customer_email: string;
   starts_at: string;
   ends_at: string;
+  subtotal_amount: number | string;
+  tax_rate: number | string;
+  tax_amount: number | string;
   amount: number | string;
   currency: string;
   payment_method: "cash" | "paystack" | "bank_transfer";
   pricing_period: string | null;
+  party_size: number;
   spaces: { name: string; location: string };
 }
 
@@ -45,20 +49,18 @@ export async function notifyCashBookingCreated(bookingId: string) {
     await Promise.all([
       sendEmail({
         to: booking.customer_email,
-        subject: `Booking received — ${booking.booking_reference}`,
+        subject: `Booking pending approval — ${booking.booking_reference}`,
         html: cashBookingReceivedEmail(details),
         replyTo: settings.support_email,
         tag: "cash-booking-customer",
       }),
-      settings.preferences.notify_new_booking
-        ? sendEmail({
-            to: settings.support_email,
-            subject: `New cash booking — ${booking.booking_reference}`,
-            html: adminBookingEmail(details, { paymentStatus: "Pending cash payment" }),
-            replyTo: booking.customer_email,
-            tag: "cash-booking-admin",
-          })
-        : Promise.resolve({ sent: false as const }),
+      sendEmail({
+        to: settings.support_email,
+        subject: `Booking pending approval — ${booking.booking_reference}`,
+        html: adminBookingEmail(details, { paymentStatus: "Pending cash payment" }),
+        replyTo: booking.customer_email,
+        tag: "cash-booking-admin",
+      }),
     ]);
   });
 }
@@ -77,20 +79,18 @@ export async function notifyBankTransferBookingCreated(bookingId: string) {
     await Promise.all([
       sendEmail({
         to: booking.customer_email,
-        subject: `Bank transfer details — ${booking.booking_reference}`,
+        subject: `Booking pending approval — ${booking.booking_reference}`,
         html: bankTransferBookingReceivedEmail(details, bank),
         replyTo: settings.support_email,
         tag: "bank-transfer-customer",
       }),
-      settings.preferences.notify_new_booking
-        ? sendEmail({
-            to: settings.support_email,
-            subject: `New bank transfer booking — ${booking.booking_reference}`,
-            html: adminBookingEmail(details, { paymentStatus: "Pending bank transfer" }),
-            replyTo: booking.customer_email,
-            tag: "bank-transfer-admin",
-          })
-        : Promise.resolve({ sent: false as const }),
+      sendEmail({
+        to: settings.support_email,
+        subject: `Booking pending approval — ${booking.booking_reference}`,
+        html: adminBookingEmail(details, { paymentStatus: "Pending bank transfer" }),
+        replyTo: booking.customer_email,
+        tag: "bank-transfer-admin",
+      }),
     ]);
   });
 }
@@ -182,7 +182,7 @@ async function loadNotificationContext(field: "id" | "booking_reference", value:
     supabase
       .from("bookings")
       .select(
-        "booking_reference, customer_name, customer_email, starts_at, ends_at, amount, currency, payment_method, pricing_period, spaces!inner(name, location)",
+        "booking_reference, customer_name, customer_email, starts_at, ends_at, party_size, subtotal_amount, tax_rate, tax_amount, amount, currency, payment_method, pricing_period, spaces!inner(name, location)",
       )
       .eq(field, value)
       .single(),
@@ -212,10 +212,14 @@ function mapBooking(booking: BookingNotificationRow): BookingEmailDetails {
     location: booking.spaces.location,
     startsAt: booking.starts_at,
     endsAt: booking.ends_at,
+    subtotalAmount: Number(booking.subtotal_amount),
+    taxRate: Number(booking.tax_rate),
+    taxAmount: Number(booking.tax_amount),
     amount: Number(booking.amount),
     currency: booking.currency,
     paymentMethod: booking.payment_method,
     pricingPeriod: booking.pricing_period ?? undefined,
+    partySize: booking.party_size,
   };
 }
 

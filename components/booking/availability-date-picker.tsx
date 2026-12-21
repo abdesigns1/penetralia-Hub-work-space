@@ -9,6 +9,7 @@ export function AvailabilityDatePicker({
   slug,
   duration,
   period,
+  guests,
   value,
   onChange,
   className,
@@ -16,6 +17,7 @@ export function AvailabilityDatePicker({
   slug: string;
   duration: number;
   period: PricingPeriod;
+  guests: number;
   value: string;
   onChange: (value: string) => void;
   className?: string;
@@ -29,7 +31,7 @@ export function AvailabilityDatePicker({
     const controller = new AbortController();
     Promise.resolve().then(() => setLoading(true));
     fetch(
-      `/api/spaces/${slug}/availability?month=${monthKey}&duration=${duration}&period=${period}`,
+      `/api/spaces/${slug}/availability?month=${monthKey}&duration=${duration}&period=${period}&guests=${guests}`,
       {
         signal: controller.signal,
       },
@@ -43,7 +45,7 @@ export function AvailabilityDatePicker({
       })
       .finally(() => setLoading(false));
     return () => controller.abort();
-  }, [slug, duration, monthKey, period]);
+  }, [slug, duration, guests, monthKey, period]);
   const selected = value ? fromDate(value) : undefined;
   const unavailableDays = unavailable.map(fromDate);
   return (

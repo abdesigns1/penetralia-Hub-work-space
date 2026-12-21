@@ -22,7 +22,11 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { checkoutBooking, updateBookingStatus } from "@/app/admin/(protected)/bookings/actions";
+import {
+  checkoutBooking,
+  markOvertimePaymentPaid,
+  updateBookingStatus,
+} from "@/app/admin/(protected)/bookings/actions";
 import type { BookingStatus } from "@/types/booking";
 import {
   Dialog,
@@ -79,6 +83,14 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
     });
   }
 
+  function confirmOvertimePayment() {
+    startTransition(async () => {
+      const result = await markOvertimePaymentPaid(booking.id);
+      setNotice(result.message);
+      if (result.ok) router.refresh();
+    });
+  }
+
   const manualPayment = ["cash", "bank_transfer"].includes(booking.payment.bookingMethod);
   const paymentLabel =
     booking.payment.bookingMethod === "cash"
@@ -92,6 +104,10 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
     status === "pending_confirmation" && manualPayment && (!receiptRequired || receiptSubmitted);
   const canCancel = !["cancelled", "completed", "expired"].includes(status);
   const canCheckout = status === "confirmed";
+  const canMarkOvertimePaid =
+    status === "completed" &&
+    booking.overtimeAmount > 0 &&
+    booking.overtimePaymentStatus === "pending";
 
   return (
     <main className="mx-auto w-full max-w-[1180px] px-5 py-8 sm:px-8 lg:px-10">
@@ -193,6 +209,10 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                 label="Duration"
                 value={`${booking.schedule.durationHours} ${booking.schedule.durationHours === 1 ? "hour" : "hours"}`}
               />
+              <DetailItem
+                label="Guests"
+                value={`${booking.partySize} ${booking.partySize === 1 ? "guest" : "guests"}`}
+              />
               <DetailItem label="Location" value={booking.space.location} icon={MapPin} />
             </div>
           </DetailSection>
@@ -221,10 +241,23 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                 <PaymentStatusBadge status={booking.payment.status} />
               </div>
               <div className="mt-6 space-y-4 text-sm">
-                <SummaryRow label="Space rate" value={formatNaira(booking.amount)} />
-                <SummaryRow label="Service fee" value="Included" />
+                <SummaryRow label="Space rate" value={formatNaira(booking.subtotalAmount)} />
+                <SummaryRow
+                  label={`VAT (${booking.taxRate}%)`}
+                  value={formatNaira(booking.taxAmount)}
+                />
+                {booking.overtimeAmount > 0 ? (
+                  <SummaryRow
+                    label={`Overtime (${booking.overtimeMinutes} minutes)`}
+                    value={formatNaira(booking.overtimeAmount)}
+                  />
+                ) : null}
                 <div className="bg-brand-brown/10 h-px" />
-                <SummaryRow label="Total" value={formatNaira(booking.amount)} strong />
+                <SummaryRow
+                  label={booking.overtimeAmount > 0 ? "Grand total" : "Total"}
+                  value={formatNaira(booking.amount + booking.overtimeAmount)}
+                  strong
+                />
               </div>
               <dl className="bg-brand-cream mt-6 space-y-3 rounded-lg p-4 text-xs">
                 <PaymentFact
@@ -291,6 +324,15 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                   <CheckCircle2 /> Mark Payment as Paid
                 </Button>
               ) : null}
+              {canMarkOvertimePaid ? (
+                <Button
+                  className="bg-brand-yellow text-brand-black w-full hover:bg-[#dfb20e]"
+                  onClick={confirmOvertimePayment}
+                  disabled={pending}
+                >
+                  <CheckCircle2 /> Mark Overtime as Paid
+                </Button>
+              ) : null}
               {canCancel ? (
                 <Button
                   variant="outline"
@@ -301,7 +343,7 @@ export function BookingDetails({ booking }: { booking: AdminBooking }) {
                   <XCircle /> Cancel Booking
                 </Button>
               ) : null}
-              {!canApprove && !canCancel && !canCheckout ? (
+              {!canApprove && !canCancel && !canCheckout && !canMarkOvertimePaid ? (
                 <p className="bg-brand-cream text-brand-brown/55 rounded-md px-3 py-3 text-center text-xs">
                   No actions are available for this booking.
                 </p>

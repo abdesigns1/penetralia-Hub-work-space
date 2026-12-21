@@ -12,6 +12,7 @@ import {
   Clock3,
   MapPin,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -37,18 +38,23 @@ type CheckoutValues = z.infer<typeof checkoutSchema>;
 export function CheckoutForm({
   space,
   selection,
+  taxRate,
 }: {
   space: SpaceDetails;
+  taxRate: number;
   selection: {
     date: string;
     time: string;
     duration: number;
+    partySize: number;
     pricingPeriod: PricingPeriod;
     amount: number;
   };
 }) {
   const [submissionError, setSubmissionError] = useState<string | null>(null);
-  const total = selection.amount;
+  const subtotal = selection.amount;
+  const taxAmount = roundMoney(subtotal * (taxRate / 100));
+  const total = roundMoney(subtotal + taxAmount);
   const {
     register,
     handleSubmit,
@@ -72,6 +78,7 @@ export function CheckoutForm({
         date: selection.date,
         time: selection.time,
         durationHours: selection.duration,
+        partySize: selection.partySize,
         pricingPeriod: selection.pricingPeriod,
         ...values,
       }),
@@ -222,13 +229,20 @@ export function CheckoutForm({
               label={`${selection.time} · ${selection.duration} ${selection.duration === 1 ? "hour" : "hours"}`}
             />
             <BookingFact icon={MapPin} label={space.location} />
+            <BookingFact
+              icon={Users}
+              label={`${selection.partySize} ${selection.partySize === 1 ? "guest" : "guests"}`}
+            />
           </div>
           <div className="mt-5 space-y-3 text-sm">
             <SummaryRow
               label={selection.pricingPeriod.replace("_", " ")}
-              value={formatNaira(total)}
+              value={formatNaira(subtotal)}
             />
-            <SummaryRow label="Service fee" value="Included" />
+            <SummaryRow
+              label={`VAT (${formatPercentage(taxRate)})`}
+              value={formatNaira(taxAmount)}
+            />
             <div className="bg-brand-brown/10 h-px" />
             <SummaryRow label="Total" value={formatNaira(total)} strong />
           </div>
@@ -336,4 +350,12 @@ function formatDate(value: string) {
 
 function formatNaira(amount: number) {
   return `₦${new Intl.NumberFormat("en-NG").format(amount)}`;
+}
+
+function formatPercentage(value: number) {
+  return `${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 }).format(value)}%`;
+}
+
+function roundMoney(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }

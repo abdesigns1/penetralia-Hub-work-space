@@ -1,5 +1,3 @@
-import type { PricingPeriod } from "@/types/space";
-
 export type AvailabilityRule = {
   enabled: boolean;
   opensAt: string;
@@ -11,16 +9,14 @@ export type BookingWindow = {
   endsAt: Date;
 };
 
-const SLOT_INTERVAL_MINUTES = 60;
+const SLOT_INTERVAL_MINUTES = 30;
 
 export function listBookingWindows({
   day,
-  period,
   durationMinutes,
   rule,
 }: {
   day: string;
-  period: PricingPeriod;
   durationMinutes: number;
   rule: AvailabilityRule;
 }): BookingWindow[] {
@@ -31,16 +27,20 @@ export function listBookingWindows({
   if (Number.isNaN(opensAt.getTime()) || Number.isNaN(closesAt.getTime()) || closesAt <= opensAt)
     return [];
 
-  if (period === "full_day") return [{ startsAt: opensAt, endsAt: closesAt }];
-
   const durationMilliseconds = durationMinutes * 60_000;
   if (durationMilliseconds > closesAt.getTime() - opensAt.getTime()) {
-    return [
-      {
-        startsAt: opensAt,
-        endsAt: new Date(opensAt.getTime() + durationMilliseconds),
-      },
-    ];
+    const windows: BookingWindow[] = [];
+    for (
+      let startsAt = opensAt;
+      startsAt < closesAt;
+      startsAt = new Date(startsAt.getTime() + SLOT_INTERVAL_MINUTES * 60_000)
+    ) {
+      windows.push({
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + durationMilliseconds),
+      });
+    }
+    return windows;
   }
 
   const windows: BookingWindow[] = [];

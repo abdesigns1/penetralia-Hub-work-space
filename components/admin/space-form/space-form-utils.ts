@@ -37,6 +37,7 @@ export function createFormDataFromSpace(space: SpaceDetails): NewSpaceFormData {
     maximumHours: String(space.maximumHours),
     leadTimeHours: String(space.leadTimeHours),
     bufferMinutes: String(space.bufferMinutes),
+    allowMultipleBookingsPerDay: space.allowMultipleBookingsPerDay,
     availability: space.availability,
     status: space.status === "inactive" ? "draft" : space.status,
     featured: space.featured,

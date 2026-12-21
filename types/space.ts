@@ -2,6 +2,9 @@ export interface SpaceSummary {
   id: string;
   name: string;
   slug: string;
+  capacity: number;
+  minimumHours: number;
+  maximumHours: number;
   pricingOptions: readonly SpacePricingOption[];
 }
 
@@ -50,6 +53,7 @@ export interface SpaceDetails {
   maximumHours: number;
   leadTimeHours: number;
   bufferMinutes: number;
+  allowMultipleBookingsPerDay: boolean;
   pricePerHour: number;
   pricingOptions: readonly SpacePricingOption[];
   location: string;

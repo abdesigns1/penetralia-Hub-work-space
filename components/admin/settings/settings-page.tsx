@@ -29,6 +29,15 @@ const initialSettingsActionState: SettingsActionState = {
   message: "",
   section: null,
 };
+const weekdays = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
 
 export function SettingsPage({ settings }: { settings: PlatformSettings }) {
   const [section, setSection] = useState<Section>("business");
@@ -105,6 +114,44 @@ export function SettingsPage({ settings }: { settings: PlatformSettings }) {
             )}
             {section === "booking" && (
               <>
+                <div className="sm:col-span-2">
+                  <span className="admin-label mb-2 block">Operating Days</span>
+                  <div className="grid gap-2 sm:grid-cols-4">
+                    {weekdays.map((day) => (
+                      <label
+                        key={day}
+                        className="border-brand-brown/15 flex items-center gap-2 rounded-md border px-3 py-3 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          name="operating_days"
+                          value={day}
+                          defaultChecked={settings.operating_days.includes(day)}
+                          className="accent-brand-yellow size-4"
+                        />
+                        {day}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <Field label="Opening Time">
+                  <input
+                    name="operating_opens_at"
+                    type="time"
+                    required
+                    className={input}
+                    defaultValue={settings.operating_opens_at}
+                  />
+                </Field>
+                <Field label="Closing Time">
+                  <input
+                    name="operating_closes_at"
+                    type="time"
+                    required
+                    className={input}
+                    defaultValue={settings.operating_closes_at}
+                  />
+                </Field>
                 <NumberField
                   name="minimum_booking_hours"
                   label="Default Minimum Booking"
@@ -128,6 +175,19 @@ export function SettingsPage({ settings }: { settings: PlatformSettings }) {
                   label="Maximum Advance Booking"
                   value={settings.maximum_advance_days}
                   unit="days"
+                />
+                <NumberField
+                  name="grace_period_minutes"
+                  label="Overtime Grace Period"
+                  value={settings.grace_period_minutes}
+                  unit="minutes"
+                />
+                <NumberField
+                  name="overtime_rate"
+                  label="Overtime Rate"
+                  value={settings.overtime_rate}
+                  unit="NGN / started hour"
+                  step="500"
                 />
                 <div className="sm:col-span-2">
                   <Field label="Cancellation Policy">
@@ -272,11 +332,13 @@ function NumberField({
   label,
   value,
   unit,
+  step,
 }: {
   name: string;
   label: string;
   value: number;
   unit: string;
+  step?: string;
 }) {
   return (
     <Field label={label}>
@@ -285,6 +347,7 @@ function NumberField({
           name={name}
           type="number"
           min="0"
+          step={step}
           required
           className={`${input} rounded-r-none`}
           defaultValue={value}

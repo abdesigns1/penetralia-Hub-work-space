@@ -10,6 +10,7 @@ const schema = z.object({
   date: z.string().date(),
   time: z.string().regex(/^\d{2}:\d{2}$/),
   durationHours: z.number().positive(),
+  partySize: z.number().int().positive(),
   pricingPeriod: z.enum([
     "hourly",
     "daily",

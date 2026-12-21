@@ -16,7 +16,7 @@ export default async function BookingSuccessPage({
   const { data: booking } = await createAdminClient()
     .from("bookings")
     .select(
-      "booking_reference,customer_name,customer_email,starts_at,ends_at,duration_minutes,amount,currency,status,payment_method,spaces(name,location),payments(status,paid_at,receipt_uploaded_at)",
+      "booking_reference,customer_name,customer_email,starts_at,ends_at,duration_minutes,party_size,subtotal_amount,tax_rate,tax_amount,amount,overtime_minutes,overtime_amount,currency,status,payment_method,spaces(name,location),payments(status,paid_at,receipt_uploaded_at)",
     )
     .eq("booking_reference", decoded)
     .maybeSingle();
@@ -94,7 +94,17 @@ export default async function BookingSuccessPage({
               label="Duration"
               value={`${booking.duration_minutes / 60} hour${booking.duration_minutes === 60 ? "" : "s"}`}
             />
+            <Fact
+              label="Guests"
+              value={`${booking.party_size} ${booking.party_size === 1 ? "guest" : "guests"}`}
+            />
             <Fact label="Total" value={formatMoney(Number(booking.amount))} />
+            {Number(booking.overtime_amount) > 0 ? (
+              <Fact
+                label={`Overtime (${booking.overtime_minutes} minutes)`}
+                value={formatMoney(Number(booking.overtime_amount))}
+              />
+            ) : null}
             <Fact
               label="Payment method"
               value={cash ? "Cash" : bankTransfer ? "Bank transfer" : "Online — Paystack"}
@@ -143,11 +153,25 @@ export default async function BookingSuccessPage({
           <div className="border-brand-brown/10 mt-7 border-t pt-5">
             <div className="flex items-center justify-between gap-4 text-sm">
               <span className="text-brand-brown/60">Space booking</span>
-              <span className="font-semibold">{formatMoney(Number(booking.amount))}</span>
+              <span className="font-semibold">{formatMoney(Number(booking.subtotal_amount))}</span>
             </div>
+            <div className="mt-3 flex items-center justify-between gap-4 text-sm">
+              <span className="text-brand-brown/60">
+                VAT ({formatPercentage(Number(booking.tax_rate))})
+              </span>
+              <span className="font-semibold">{formatMoney(Number(booking.tax_amount))}</span>
+            </div>
+            {Number(booking.overtime_amount) > 0 ? (
+              <div className="mt-3 flex items-center justify-between gap-4 text-sm">
+                <span className="text-brand-brown/60">Overtime charge</span>
+                <span className="font-semibold">
+                  {formatMoney(Number(booking.overtime_amount))}
+                </span>
+              </div>
+            ) : null}
             <div className="mt-3 flex items-center justify-between gap-4 text-lg font-semibold">
               <span>Total</span>
-              <span>{formatMoney(Number(booking.amount))}</span>
+              <span>{formatMoney(Number(booking.amount) + Number(booking.overtime_amount))}</span>
             </div>
           </div>
           {!confirmed ? (
@@ -188,4 +212,7 @@ function formatMoney(value: number) {
     currency: "NGN",
     maximumFractionDigits: 0,
   }).format(value);
+}
+function formatPercentage(value: number) {
+  return `${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 }).format(value)}%`;
 }

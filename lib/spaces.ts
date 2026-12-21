@@ -23,6 +23,7 @@ interface SpaceRow {
   maximum_hours: number;
   lead_time_hours: number;
   buffer_minutes: number;
+  allow_multiple_bookings_per_day: boolean;
   price_per_hour: number | string;
   location: string;
   amenities: AmenityKey[];
@@ -45,7 +46,7 @@ interface SpaceRow {
 
 const spaceSelection = `
   id, slug, name, category, access_type, summary, description, capacity,
-  minimum_hours, maximum_hours, lead_time_hours, buffer_minutes,
+  minimum_hours, maximum_hours, lead_time_hours, buffer_minutes, allow_multiple_bookings_per_day,
   price_per_hour, location, amenities, status, featured, availability,
   space_media(media_type, url, alt_text, position),
   space_pricing_options(id, period, amount, duration_minutes)
@@ -115,6 +116,7 @@ function mapSpaceRow(row: SpaceRow): SpaceDetails {
     maximumHours: row.maximum_hours,
     leadTimeHours: row.lead_time_hours,
     bufferMinutes: row.buffer_minutes,
+    allowMultipleBookingsPerDay: row.allow_multiple_bookings_per_day,
     pricePerHour: Number(row.price_per_hour),
     pricingOptions: sortPricingOptions(
       (row.space_pricing_options ?? []).map((option) => ({

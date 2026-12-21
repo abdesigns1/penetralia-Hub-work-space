@@ -21,7 +21,7 @@ export default async function BankTransferPaymentPage({
     createAdminClient()
       .from("bookings")
       .select(
-        "booking_reference,customer_name,amount,currency,status,payment_method,spaces(name),payments(receipt_uploaded_at)",
+        "booking_reference,customer_name,subtotal_amount,tax_rate,tax_amount,amount,currency,status,payment_method,spaces(name),payments(receipt_uploaded_at)",
       )
       .eq("booking_reference", decoded)
       .maybeSingle(),
@@ -75,6 +75,14 @@ export default async function BankTransferPaymentPage({
               <PaymentFact label="Bank" value={bank.bankName} />
               <PaymentFact label="Account name" value={bank.accountName} />
               <PaymentFact label="Account number" value={bank.accountNumber} emphasis />
+              <PaymentFact
+                label="Space booking"
+                value={formatMoney(Number(booking.subtotal_amount), booking.currency)}
+              />
+              <PaymentFact
+                label={`VAT (${formatPercentage(Number(booking.tax_rate))})`}
+                value={formatMoney(Number(booking.tax_amount), booking.currency)}
+              />
               <PaymentFact
                 label="Amount to transfer"
                 value={formatMoney(Number(booking.amount), booking.currency)}
@@ -147,4 +155,8 @@ function formatMoney(value: number, currency: string) {
     currency,
     maximumFractionDigits: 0,
   }).format(value);
+}
+
+function formatPercentage(value: number) {
+  return `${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 }).format(value)}%`;
 }

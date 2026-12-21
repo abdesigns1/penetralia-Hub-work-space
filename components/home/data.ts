@@ -41,7 +41,7 @@ export const faqs = [
   {
     question: "How many people can the meeting room accommodate?",
     answer:
-      "Our meeting room comfortably seats up to 25 people in a standard setup. Share the details of your event with us so we can confirm availability and recommend the best setup for your needs.",
+      "Our conference and meeting room comfortably seats up to 20 people in a standard setup. Share the details of your event with us so we can confirm availability and recommend the best setup for your needs.",
   },
   {
     question: "How much does it cost to book the meeting room?",

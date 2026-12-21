@@ -60,9 +60,14 @@ export function SpaceManagementPage({ space }: { space: SpaceDetails }) {
               {space.category}
             </p>
             <p className="text-brand-brown/70 mt-3 text-sm leading-6">{space.summary}</p>
-            <div className="border-brand-brown/10 mt-6 grid gap-4 border-t pt-5 sm:grid-cols-3">
+            <div className="border-brand-brown/10 mt-6 grid gap-4 border-t pt-5 sm:grid-cols-2 lg:grid-cols-4">
               <Fact icon={UsersRound} label="Capacity" value={`${space.capacity} guests`} />
               <Fact icon={CalendarClock} label="Minimum" value={`${space.minimumHours} hour`} />
+              <Fact
+                icon={CalendarClock}
+                label="Booking mode"
+                value={space.allowMultipleBookingsPerDay ? "Shared capacity" : "Entire day"}
+              />
               <Fact icon={MapPin} label="Location" value={space.location} />
             </div>
           </div>

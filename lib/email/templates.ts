@@ -7,10 +7,14 @@ export interface BookingEmailDetails {
   location: string;
   startsAt: string;
   endsAt: string;
+  subtotalAmount: number;
+  taxRate: number;
+  taxAmount: number;
   amount: number;
   currency: string;
   paymentMethod: "cash" | "paystack" | "bank_transfer";
   pricingPeriod?: string;
+  partySize: number;
 }
 
 export interface BankDetailsForEmail {
@@ -141,7 +145,13 @@ function bookingSummary(booking: BookingEmailDetails) {
     ["Location", booking.location],
     ["Starts", formatDateTime(booking.startsAt)],
     ["Ends", formatDateTime(booking.endsAt)],
+    ["Guests", String(booking.partySize)],
     ["Pricing", formatPricingPeriod(booking.pricingPeriod)],
+    ["Space booking", formatMoney(booking.subtotalAmount, booking.currency)],
+    [
+      `VAT (${formatPercentage(booking.taxRate)})`,
+      formatMoney(booking.taxAmount, booking.currency),
+    ],
     ["Total", formatMoney(booking.amount, booking.currency)],
   ]);
 }
@@ -215,6 +225,10 @@ function formatMoney(value: number, currency: string) {
 function formatPricingPeriod(value?: string) {
   if (!value) return "Standard rate";
   return value.replaceAll("_", " ").replace(/^./, (character) => character.toUpperCase());
+}
+
+function formatPercentage(value: number) {
+  return `${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 }).format(value)}%`;
 }
 
 function firstName(value: string) {

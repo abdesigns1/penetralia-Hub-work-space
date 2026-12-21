@@ -1,7 +1,7 @@
 create table public.platform_settings (
   id boolean primary key default true check (id),
   business_name text not null default 'The Penetralia Hub',
-  support_email text not null default 'penetraliahub01@gmail.com',
+  support_email text not null default 'bookings@penetraliahub.com',
   phone text not null default '',
   address text not null default 'Penetralia Hub, Lagos, Nigeria',
   timezone text not null default 'Africa/Lagos',

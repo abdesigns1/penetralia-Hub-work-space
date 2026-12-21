@@ -59,9 +59,27 @@ export default function CancellationPolicyPage() {
             available date or comparable space without a rescheduling charge.
           </PolicySection>
           <PolicySection icon={Mail} title="How to request a cancellation" delay={2}>
-            Contact us at penetraliahub01@gmail.com with the booking reference, customer name, and
-            reason for the request. A cancellation or refund is not complete until confirmation is
-            sent by The Penetralia Hub.
+            <span className="block">
+              Email:{" "}
+              <a className="underline underline-offset-2" href="mailto:contactus@penetraliahub.com">
+                contactus@penetraliahub.com
+              </a>
+            </span>
+            <span className="mt-2 block">
+              Phone:{" "}
+              <a className="underline underline-offset-2" href="tel:+2347084000052">
+                07084000052
+              </a>
+              {" / "}
+              <a className="underline underline-offset-2" href="tel:+2347087000382">
+                07087000382
+              </a>
+            </span>
+            <span className="mt-2 block">
+              Include the booking reference, customer name, and reason for the request. A
+              cancellation or refund is not complete until confirmation is sent by The Penetralia
+              Hub.
+            </span>
           </PolicySection>
         </div>
 
